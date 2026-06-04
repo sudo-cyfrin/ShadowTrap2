@@ -36,7 +36,7 @@ import { collection, query, orderBy, limit } from 'firebase/firestore';
 export default function DashboardPage() {
   const db = useFirestore();
   
-  // Fetch more alerts for the graph calculation
+  // Fetch alerts for metrics
   const chartQuery = React.useMemo(() => {
     if (!db) return null;
     return query(collection(db, 'alerts'), orderBy('timestamp', 'desc'), limit(100));
@@ -44,18 +44,35 @@ export default function DashboardPage() {
 
   const { data: alerts } = useCollection(chartQuery);
   
-  // Dynamic risk score calculation
+  // Weighted Risk Score Calculation
   const riskScore = React.useMemo(() => {
-    if (!alerts) return 0;
-    const highSeverity = alerts.filter(a => a.severity === 'Critical' || a.severity === 'High').length;
-    return Math.min(100, Math.floor((highSeverity / (alerts.length || 1)) * 100));
+    if (!alerts || alerts.length === 0) return 0;
+    
+    // Weight constants for different severities
+    const weights = {
+      'Critical': 1.0,
+      'High': 0.6,
+      'Medium': 0.2,
+      'Low': 0.05
+    };
+
+    const weightedSum = alerts.reduce((acc, alert) => {
+      const weight = weights[alert.severity as keyof typeof weights] || 0;
+      return acc + weight;
+    }, 0);
+
+    // Normalize score (0-100) based on average severity over the sample
+    const maxPossibleWeight = alerts.length * 1.0;
+    const normalizedScore = (weightedSum / maxPossibleWeight) * 100;
+    
+    // Apply a floor/ceiling for visualization
+    return Math.min(100, Math.floor(normalizedScore));
   }, [alerts]);
 
-  // Transform Firestore alerts into chart data (last 24 hours buckets)
+  // Transform Firestore alerts into chart data
   const chartData = React.useMemo(() => {
     const buckets: Record<string, { name: string, incoming: number, suspicious: number }> = {};
     
-    // Create 6-hour interval buckets for the last 24 hours
     const now = new Date();
     for (let i = 5; i >= 0; i--) {
       const d = new Date(now.getTime() - i * 4 * 60 * 60 * 1000);
@@ -67,7 +84,6 @@ export default function DashboardPage() {
       alerts.forEach(alert => {
         const alertTime = new Date(alert.timestamp);
         const hour = alertTime.getHours();
-        // Snap to nearest 4-hour bucket for simplicity in visualization
         const bucketHour = Math.floor(hour / 4) * 4;
         const bucketKey = bucketHour.toString().padStart(2, '0') + ':00';
         
@@ -89,7 +105,6 @@ export default function DashboardPage() {
       <div className="flex-1 flex flex-col">
         <Header />
         <main className="p-8 space-y-8 max-w-[1600px] mx-auto w-full">
-          {/* Bento Grid Header */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             <Card className="glass-panel border-white/5">
               <CardContent className="pt-6">
@@ -102,7 +117,7 @@ export default function DashboardPage() {
                 <RiskScoreGauge score={riskScore} />
                 <div className="mt-4 flex items-center gap-2 text-xs text-emerald-500 font-bold">
                   <ArrowUpRight className="w-3 h-3" />
-                  <span>Real-time Risk Monitoring</span>
+                  <span>Weighted Heuristic Analysis</span>
                 </div>
               </CardContent>
             </Card>
@@ -153,7 +168,6 @@ export default function DashboardPage() {
             </Card>
           </div>
 
-          {/* Main Action Area */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <Card className="lg:col-span-2 glass-panel border-white/5 flex flex-col">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-6">
