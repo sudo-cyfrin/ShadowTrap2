@@ -5,51 +5,55 @@ Enterprise-grade cybersecurity security operations center with AI analysis and a
 
 ## 💰 Cost & Billing (Development Mode)
 This prototype is designed to run on **Free Tiers**:
-- **Firebase**: Stay on the **Spark (Free) Plan**.
-- **Gemini AI**: Uses Gemini 2.5 Flash via Google AI Studio (Free tier).
+- **Firebase**: Stay on the **Spark (Free) Plan**. (50k reads/20k writes daily).
+- **Gemini AI**: Uses Gemini 2.5 Flash via Google AI Studio (Free tier with RPM limits).
 
 ## 🚀 Execution Sequence (Hardware Integration)
 
 ### 1. Setup Firebase Database
-Ensure Firestore is in **Native Mode** and rules are applied.
+- Ensure Firestore is in **Native Mode**.
+- Apply the rules provided in `firestore.rules`.
+- Download your `serviceAccountKey.json` from Firebase Settings > Service Accounts and place it in `src/scripts/`.
 
 ### 2. Start the Virtual Access Point
+Run your local AP script to start broadcasting the SSID:
 ```bash
 sudo python3 your_ap_script.py
 ```
 
 ### 3. Start the ShadowTrap Bridge
+This script syncs Suricata logs and connected devices to the cloud in real-time.
 ```bash
 sudo python3 src/scripts/bridge.py
 ```
 
-## 🕸 Deception & Redirection (How to check hits)
+## 🕸 Deception & Redirection (Honeypots)
 
 To make your honeypots work, you must redirect traffic targeting decoy IPs to your local listening services.
 
-### 1. Verification of Redirection
-Use `iptables` to route traffic from your AP network to a specific honeypot listener.
-Example: Redirecting all SSH traffic on the decoy IP `192.168.200.201` to a local port.
+### 1. Deployment
+Use the **Deception** page in the dashboard to "deploy" a decoy. Note the IP assigned (e.g., `192.168.200.201`).
 
+### 2. Traffic Redirection
+On the machine running the AP, use `iptables` to route traffic from the decoy IP to a local port.
 ```bash
-# Redirect decoy SSH traffic to a local logging service on port 2222
+# Example: Redirecting SSH traffic on a decoy IP to a local logging service on port 2222
 sudo iptables -t nat -A PREROUTING -d 192.168.200.201 -p tcp --dport 22 -j DNAT --to-destination 127.0.0.1:2222
 ```
 
-### 2. Checking for Hits
-- **Dashboard**: The hit counter on the **Deception** page will increment automatically if Suricata generates an alert for that IP.
-- **Local Logs**: Monitor Suricata's alert stream in real-time:
-  ```bash
-  tail -f /var/log/suricata/eve.json | jq 'select(.event_type=="alert")'
-  ```
-- **TCPDump**: Verify traffic is actually hitting the decoy IP:
-  ```bash
-  sudo tcpdump -i any dst 192.168.200.201
-  ```
+### 3. Checking for Hits
+- **Dashboard**: The hit counter on the **Deception** page will increment automatically if the Bridge script sees an alert for that destination IP.
+- **Simulation**: Use the **"Simulate Hit"** button on the page to verify UI response without triggering a real attack.
 
-### 3. Simulation (Testing the UI)
-If you don't have an attacker handy, use the **"Simulate Hit"** button on the Deception page. This bypasses the hardware and updates Firestore directly to verify the dashboard's real-time response.
+## 🤖 AI Investigation (Gemini 2.5 Flash)
+The **AI Analysis** page uses Gemini 2.5 Flash to correlate Suricata logs.
+- **Markdown Support**: Analysis reports are rendered with proper formatting (bolding, tables, code blocks).
+- **Monitoring**: Visit [Google AI Studio](https://aistudio.google.com/) to monitor your API usage and rate limits.
 
 ## 🛠 Prerequisites
 1. **Python Dependencies**: `pip install firebase-admin`
-2. **Service Account**: Place `serviceAccountKey.json` in `src/scripts/`.
+2. **Service Account**: `src/scripts/serviceAccountKey.json` is required for the bridge.
+3. **Suricata**: Must be running and generating `eve.json`.
+
+## 📦 Exporting the Project
+Since I am writing these files directly to your workspace, you can now **zip the entire root folder** to download your complete, integrated codebase.
