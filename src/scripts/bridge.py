@@ -35,6 +35,19 @@ except Exception as e:
     print(f"[-] Failed to initialize Firebase: {e}")
     exit(1)
 
+def get_ap_interface():
+    """Detects the AP interface by looking for one ending in '_ap'."""
+    try:
+        # Scan /sys/class/net for available network interfaces
+        interfaces = os.listdir('/sys/class/net/')
+        for iface in interfaces:
+            if iface.endswith('_ap'):
+                print(f"[+] Detected AP Interface: {iface}")
+                return iface
+    except Exception as e:
+        print(f"[-] Error scanning interfaces: {e}")
+    return "unknown"
+
 def tail_f(file_path):
     """Generator that yields new lines from a file, waiting for it to be created if necessary."""
     print(f"[*] Waiting for Suricata log file at {file_path}...")
@@ -148,13 +161,15 @@ def main():
     print("   SHADOWTRAP CLOUD BRIDGE ACTIVE   ")
     print("="*40 + "\n")
     
+    ap_interface = get_ap_interface()
+    
     try:
         db.collection('system').document('status').set({
             "ap_active": True,
             "ids_active": True,
             "last_heartbeat": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
             "ssid": "Neo-AP", 
-            "interface": "wlan0_ap"
+            "interface": ap_interface
         }, merge=True)
     except Exception as e:
         print(f"[-] CRITICAL ERROR: Could not connect to Firestore. {e}")
