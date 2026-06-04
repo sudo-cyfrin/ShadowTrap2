@@ -1,30 +1,51 @@
 
 "use client";
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { 
   Search, 
   Bell, 
-  User, 
-  Settings, 
   Activity, 
-  Cpu, 
   Network,
-  Zap
+  Zap,
+  ShieldAlert,
+  Clock
 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { useCollection, useFirestore } from '@/firebase';
+import { collection, query, orderBy, limit, where } from 'firebase/firestore';
 
 export function Header() {
+  const db = useFirestore();
+
+  // Fetch recent critical alerts for notifications
+  const notificationQuery = useMemo(() => {
+    if (!db) return null;
+    return query(
+      collection(db, 'alerts'),
+      where('severity', 'in', ['Critical', 'High']),
+      orderBy('timestamp', 'desc'),
+      limit(5)
+    );
+  }, [db]);
+
+  const { data: notifications } = useCollection(notificationQuery);
+
   return (
     <header className="h-16 border-b border-white/5 bg-background/50 backdrop-blur-md sticky top-0 z-50 flex items-center justify-between px-8">
       <div className="flex items-center gap-8 flex-1">
         <div className="relative w-full max-w-md group">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
           <Input 
-            placeholder="Search alerts, assets, playbooks..." 
+            placeholder="Search assets or playbooks..." 
             className="pl-10 h-10 bg-white/5 border-white/5 focus-visible:ring-primary/40 focus-visible:border-primary/40 rounded-xl"
           />
         </div>
@@ -54,10 +75,46 @@ export function Header() {
           </Badge>
         </div>
 
-        <Button variant="ghost" size="icon" className="relative h-10 w-10 text-muted-foreground hover:text-white hover:bg-white/5">
-          <Bell className="w-5 h-5" />
-          <span className="absolute top-2 right-2 w-2 h-2 bg-primary rounded-full glow-primary" />
-        </Button>
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button variant="ghost" size="icon" className="relative h-10 w-10 text-muted-foreground hover:text-white hover:bg-white/5">
+              <Bell className="w-5 h-5" />
+              {notifications && notifications.length > 0 && (
+                <span className="absolute top-2 right-2 w-2 h-2 bg-primary rounded-full glow-primary" />
+              )}
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-80 p-0 glass-panel border-white/10" align="end">
+            <div className="p-4 border-b border-white/5 bg-white/[0.02]">
+              <h4 className="text-xs font-bold uppercase tracking-widest text-primary">Security Notifications</h4>
+            </div>
+            <div className="max-h-80 overflow-y-auto">
+              {notifications && notifications.length > 0 ? (
+                notifications.map((n: any) => (
+                  <div key={n.id} className="p-4 border-b border-white/5 last:border-0 hover:bg-white/5 transition-colors cursor-pointer">
+                    <div className="flex gap-3">
+                      <div className="p-2 rounded-full bg-destructive/10 text-destructive h-fit">
+                        <ShieldAlert className="w-3.5 h-3.5" />
+                      </div>
+                      <div className="space-y-1">
+                        <p className="text-[11px] font-bold leading-tight">{n.signature}</p>
+                        <div className="flex items-center gap-2 text-[9px] text-muted-foreground">
+                          <Clock className="w-3 h-3" />
+                          <span>{new Date(n.timestamp).toLocaleTimeString()}</span>
+                          <span className="px-1 bg-destructive/20 text-destructive rounded uppercase font-bold">{n.severity}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <div className="p-8 text-center">
+                  <p className="text-xs text-muted-foreground italic">No high-priority alerts</p>
+                </div>
+              )}
+            </div>
+          </PopoverContent>
+        </Popover>
 
         <div className="flex items-center gap-3 pl-4 border-l border-white/10">
           <div className="flex flex-col items-end mr-1">

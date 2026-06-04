@@ -1,26 +1,43 @@
 
 "use client";
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { ShieldAlert, Info, Clock, ArrowRight, AlertCircle } from "lucide-react";
 import { useCollection, useFirestore } from '@/firebase';
 import { collection, query, orderBy, limit } from 'firebase/firestore';
 
-export function ThreatFeed() {
+interface ThreatFeedProps {
+  searchTerm?: string;
+}
+
+export function ThreatFeed({ searchTerm = '' }: ThreatFeedProps) {
   const db = useFirestore();
   
-  const alertsQuery = React.useMemo(() => {
+  const alertsQuery = useMemo(() => {
     if (!db) return null;
     return query(
       collection(db, 'alerts'),
       orderBy('timestamp', 'desc'),
-      limit(20)
+      limit(50)
     );
   }, [db]);
 
   const { data: alerts, loading, error } = useCollection(alertsQuery);
+
+  const filteredAlerts = useMemo(() => {
+    if (!alerts) return [];
+    if (!searchTerm) return alerts;
+    
+    const term = searchTerm.toLowerCase();
+    return alerts.filter((alert: any) => 
+      alert.signature?.toLowerCase().includes(term) ||
+      alert.src_ip?.toLowerCase().includes(term) ||
+      alert.dest_ip?.toLowerCase().includes(term) ||
+      alert.event_type?.toLowerCase().includes(term)
+    );
+  }, [alerts, searchTerm]);
 
   const getSeverityColor = (severity: string) => {
     switch (severity?.toLowerCase()) {
@@ -69,7 +86,7 @@ export function ThreatFeed() {
   return (
     <ScrollArea className="h-[400px] pr-4">
       <div className="space-y-3">
-        {alerts?.map((item: any) => (
+        {filteredAlerts.map((item: any) => (
           <div key={item.id} className="group flex flex-col p-3 rounded-lg bg-white/5 border border-white/5 hover:border-primary/30 transition-all">
             <div className="flex items-center justify-between mb-2">
               <div className="flex items-center gap-3">
@@ -98,11 +115,11 @@ export function ThreatFeed() {
             </div>
           </div>
         ))}
-        {(!alerts || alerts.length === 0) && (
+        {filteredAlerts.length === 0 && (
           <div className="p-12 text-center text-muted-foreground border border-dashed border-white/10 rounded-xl">
             <ShieldAlert className="w-8 h-8 text-muted-foreground/20 mx-auto mb-3" />
-            <p className="text-xs font-bold uppercase tracking-widest">No threats detected</p>
-            <p className="text-[10px] mt-1 opacity-50">Monitoring network packets...</p>
+            <p className="text-xs font-bold uppercase tracking-widest">No matching threats</p>
+            <p className="text-[10px] mt-1 opacity-50">Try adjusting your filters.</p>
           </div>
         )}
       </div>
