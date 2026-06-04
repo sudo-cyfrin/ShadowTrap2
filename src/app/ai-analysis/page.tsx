@@ -21,7 +21,8 @@ import {
   Zap,
   Info,
   Layers,
-  Fingerprint
+  Fingerprint,
+  Cpu
 } from "lucide-react";
 import { aiCopilotIncidentInvestigation } from "@/ai/flows/ai-copilot-incident-investigation-flow";
 import { useCollection, useFirestore } from '@/firebase';
@@ -236,6 +237,15 @@ export default function AIAnalysisPage() {
                   <Fingerprint className="w-4 h-4 text-primary" /> Cognitive Stack
                 </h3>
                 <div className="space-y-5">
+                  <div className="p-4 rounded-xl bg-primary/5 border border-primary/10 mb-4">
+                     <div className="flex items-center gap-3 mb-2">
+                        <Cpu className="w-4 h-4 text-primary" />
+                        <span className="text-[10px] font-bold text-white uppercase tracking-widest">Active Engine</span>
+                     </div>
+                     <p className="text-xs font-headline font-bold text-primary">Gemini 2.5 Flash</p>
+                     <p className="text-[10px] text-muted-foreground mt-1 font-medium italic">Low-latency Multimodal Correlation</p>
+                  </div>
+                  
                   <div className="space-y-2">
                     <div className="flex justify-between items-center mb-1">
                       <p className="text-[10px] font-bold text-white uppercase tracking-wider">Pattern Correlation</p>
