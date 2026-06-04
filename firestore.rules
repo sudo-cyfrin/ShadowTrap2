@@ -1,20 +1,25 @@
+
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Allow public read access to alerts for the dashboard
+    // Allow public read access to all telemetry for the dashboard
     match /alerts/{alertId} {
       allow read: if true;
-      allow write: if false; // Writes should only come from the admin/bridge script
+      allow write: if false; 
     }
 
-    // Allow public read access to connected devices
     match /devices/{deviceId} {
       allow read: if true;
       allow write: if false;
     }
 
-    // Allow public read access to system status
+    match /honeypots/{honeypotId} {
+      allow read: if true;
+      // Allow dashboard to simulate decoy deployment for prototype purposes
+      allow write: if true;
+    }
+
     match /system/status {
       allow read: if true;
       allow write: if false;

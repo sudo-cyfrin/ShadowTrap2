@@ -1,3 +1,4 @@
+
 {
   "entities": {
     "Alert": {
@@ -29,6 +30,21 @@
       },
       "required": ["ip", "mac", "status"]
     },
+    "Honeypot": {
+      "title": "Honeypot Decoy",
+      "description": "Virtual decoy assets deployed to attract attackers",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "type": { "type": "string", "enum": ["HTTP", "SSH", "Telnet", "SMB", "FTP"] },
+        "ip": { "type": "string" },
+        "status": { "type": "string", "enum": ["Active", "Inactive", "Compromised"] },
+        "hits": { "type": "number" },
+        "last_hit": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "type", "ip", "status"]
+    },
     "SystemState": {
       "title": "System State",
       "description": "The current operational status of the AP and IDS",
@@ -53,6 +69,10 @@
     "/devices/{deviceId}": {
       "schema": "Device",
       "description": "Registry of devices connected to the Neo AP"
+    },
+    "/honeypots/{honeypotId}": {
+      "schema": "Honeypot",
+      "description": "Active decoy configurations and hit counters"
     },
     "/system/status": {
       "schema": "SystemState",
