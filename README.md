@@ -3,6 +3,31 @@
 
 Enterprise-grade cybersecurity security operations center with AI analysis and automated response.
 
+## 📦 How to Download & Clone Locally
+
+To take this codebase from the cloud to your local machine, follow these steps:
+
+### 1. Zip the Codebase (Cloud Terminal)
+Open the terminal in this environment and run the following command to create a clean archive:
+```bash
+zip -r shadowtrap-source.zip . -x "node_modules/*" ".next/*" ".git/*"
+```
+*This command bundles all source code but excludes temporary build files and dependencies.*
+
+### 2. Download to Local System
+Once the `shadowtrap-source.zip` file appears in your file explorer on the left:
+1. Right-click the file.
+2. Select **Download**.
+
+### 3. Local Setup
+On your local machine, unzip the folder and run:
+```bash
+npm install
+npm run dev
+```
+
+---
+
 ## 💰 Cost & Billing (Development Mode)
 This prototype is designed to run on **Free Tiers**:
 - **Firebase**: Stay on the **Spark (Free) Plan**. (50k reads/20k writes daily).
@@ -16,13 +41,10 @@ This prototype is designed to run on **Free Tiers**:
 - Download your `serviceAccountKey.json` from Firebase Settings > Service Accounts and place it in `src/scripts/`.
 
 ### 2. Start the Virtual Access Point
-Run your local AP script to start broadcasting the SSID:
-```bash
-sudo python3 your_ap_script.py
-```
+Run your local AP script to start broadcasting the SSID (e.g., using `hostapd`).
 
 ### 3. Start the ShadowTrap Bridge
-This script syncs Suricata logs and connected devices to the cloud in real-time.
+This script syncs Suricata logs and connected devices to the cloud in real-time. It automatically detects interfaces ending in `_ap`.
 ```bash
 sudo python3 src/scripts/bridge.py
 ```
@@ -50,14 +72,13 @@ sudo iptables -t nat -A POSTROUTING -j MASQUERADE
 ```
 
 ### 3. Seeing What's Happening
-- **Logs**: Suricata is monitoring the interface. Any connection to the decoy IP triggers a "Signature" alert in `eve.json`.
-- **Bridge**: The `bridge.py` sees the alert for the decoy destination IP and updates the hit counter in Firestore.
-- **AI Analysis**: Go to the **AI Analysis** page in the dashboard. The AI will see the raw packet logs from the honeypot and provide a "Threat Assessment" of the attacker's behavior.
+- **Logs**: Suricata monitors the interface. Any connection to the decoy IP triggers a "Signature" alert in `eve.json`.
+- **AI Analysis**: Go to the **AI Analysis** page. The AI correlates raw packet logs from the honeypot and provides a "Threat Assessment".
 
 ## 🤖 AI Investigation (Gemini 2.5 Flash)
 The **AI Analysis** page uses Gemini 2.5 Flash to correlate Suricata logs.
-- **Markdown Support**: Analysis reports are rendered with proper formatting (bolding, tables, code blocks).
-- **Monitoring**: Visit [Google AI Studio](https://aistudio.google.com/) to monitor your API usage and rate limits.
+- **Markdown Support**: Analysis reports are rendered with proper formatting.
+- **Monitoring**: Visit [Google AI Studio](https://aistudio.google.com/) to monitor your API usage.
 
 ## 🛠 Prerequisites
 1. **Python Dependencies**: `pip install firebase-admin`
