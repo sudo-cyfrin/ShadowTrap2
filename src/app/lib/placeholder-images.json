@@ -1,0 +1,17 @@
+
+{
+  "placeholderImages": [
+    {
+      "id": "map-bg",
+      "description": "Global cyber attack map background",
+      "imageUrl": "https://picsum.photos/seed/cybermap/1200/600",
+      "imageHint": "cyber map"
+    },
+    {
+      "id": "user-avatar",
+      "description": "SOC Analyst Avatar",
+      "imageUrl": "https://picsum.photos/seed/analyst/100/100",
+      "imageHint": "person avatar"
+    }
+  ]
+}
