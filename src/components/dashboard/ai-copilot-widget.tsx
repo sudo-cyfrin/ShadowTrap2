@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Sparkles, ArrowRight, BrainCircuit, RefreshCw } from "lucide-react";
@@ -17,23 +17,31 @@ export function AICopilotWidget() {
   const [insight, setInsight] = useState("");
   const [index, setIndex] = useState(0);
   const [isTyping, setIsTyping] = useState(true);
+  const timerRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
-    let currentInsight = INSIGHTS[index];
+    const currentInsight = INSIGHTS[index];
     let i = 0;
+    
+    // Reset state for new insight
     setInsight("");
     setIsTyping(true);
 
-    const timer = setInterval(() => {
+    // Clear any existing timer
+    if (timerRef.current) clearInterval(timerRef.current);
+
+    timerRef.current = setInterval(() => {
       setInsight(currentInsight.substring(0, i));
       i++;
       if (i > currentInsight.length) {
-        clearInterval(timer);
+        if (timerRef.current) clearInterval(timerRef.current);
         setIsTyping(false);
       }
     }, 30);
 
-    return () => clearInterval(timer);
+    return () => {
+      if (timerRef.current) clearInterval(timerRef.current);
+    };
   }, [index]);
 
   return (
@@ -43,17 +51,17 @@ export function AICopilotWidget() {
           <BrainCircuit className="w-5 h-5 text-primary animate-pulse" />
           <h3 className="font-headline text-lg tracking-tight">AI Analyst</h3>
         </div>
-        <Button variant="ghost" size="icon" onClick={() => setIndex((index + 1) % INSIGHTS.length)} className="h-8 w-8 text-muted-foreground hover:text-primary">
+        <Button variant="ghost" size="icon" onClick={() => setIndex((prev) => (prev + 1) % INSIGHTS.length)} className="h-8 w-8 text-muted-foreground hover:text-primary">
           <RefreshCw className="w-4 h-4" />
         </Button>
       </div>
 
       <div className="flex-1 glass-panel rounded-xl p-4 mb-4 relative overflow-hidden group">
         <div className="absolute top-0 left-0 w-1 h-full bg-primary/40 group-hover:bg-primary transition-colors" />
-        <p className="text-sm font-medium leading-relaxed font-body min-h-[60px]">
+        <div className="text-sm font-medium leading-relaxed font-body min-h-[60px]">
           {insight}
           {isTyping && <span className="inline-block w-1.5 h-4 ml-1 bg-primary animate-pulse align-middle" />}
-        </p>
+        </div>
         {!isTyping && (
           <div className="mt-4 flex flex-wrap gap-2 animate-in fade-in slide-in-from-bottom-2 duration-500">
             <Button size="sm" variant="outline" className="h-7 text-[10px] bg-primary/5 hover:bg-primary/20 border-primary/20">

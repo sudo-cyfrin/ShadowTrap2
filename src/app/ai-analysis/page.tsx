@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { Sidebar } from "@/components/layout/sidebar";
 import { Header } from "@/components/layout/header";
 import { Button } from "@/components/ui/button";
@@ -22,9 +22,13 @@ export default function AIAnalysisPage() {
   const scrollRef = useRef<HTMLDivElement>(null);
   
   const db = useFirestore();
-  const { data: recentAlerts } = useCollection(
-    db ? query(collection(db, 'alerts'), orderBy('timestamp', 'desc'), limit(5)) : null
-  );
+
+  const alertsQuery = useMemo(() => {
+    if (!db) return null;
+    return query(collection(db, 'alerts'), orderBy('timestamp', 'desc'), limit(5));
+  }, [db]);
+
+  const { data: recentAlerts } = useCollection(alertsQuery);
 
   useEffect(() => {
     if (scrollRef.current) {

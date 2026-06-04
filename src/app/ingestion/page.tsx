@@ -1,7 +1,7 @@
 
 "use client";
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Sidebar } from "@/components/layout/sidebar";
 import { Header } from "@/components/layout/header";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
@@ -13,8 +13,19 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 
 export default function IngestionPage() {
   const db = useFirestore();
-  const { data: devices } = useCollection(db ? collection(db, 'devices') : null);
-  const { data: systemStatus } = useDoc(db ? doc(db, 'system', 'status') : null);
+  
+  const devicesCollection = useMemo(() => {
+    if (!db) return null;
+    return collection(db, 'devices');
+  }, [db]);
+
+  const systemDoc = useMemo(() => {
+    if (!db) return null;
+    return doc(db, 'system', 'status');
+  }, [db]);
+
+  const { data: devices } = useCollection(devicesCollection);
+  const { data: systemStatus } = useDoc(systemDoc);
 
   const getDeviceIcon = (hostname: string) => {
     if (hostname?.toLowerCase().includes('srv')) return <Server className="w-5 h-5" />;
