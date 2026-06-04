@@ -5,7 +5,7 @@ import time
 import os
 import firebase_admin
 from firebase_admin import credentials, firestore
-from datetime import datetime
+from datetime import datetime, timezone
 
 # ==========================================
 # CONFIGURATION
@@ -23,9 +23,13 @@ if not os.path.exists(SERVICE_ACCOUNT_KEY):
     exit(1)
 
 # Initialize Firebase
-cred = credentials.Certificate(SERVICE_ACCOUNT_KEY)
-firebase_admin.initialize_app(cred)
-db = firestore.client()
+try:
+    cred = credentials.Certificate(SERVICE_ACCOUNT_KEY)
+    firebase_admin.initialize_app(cred)
+    db = firestore.client()
+except Exception as e:
+    print(f"[-] Failed to initialize Firebase: {e}")
+    exit(1)
 
 def tail_f(file_path):
     """Generator that yields new lines from a file, waiting for it to be created if necessary."""
@@ -92,7 +96,7 @@ def update_devices():
                     "ip": ip,
                     "mac": mac,
                     "hostname": hostname,
-                    "last_seen": datetime.utcnow().isoformat() + "Z",
+                    "last_seen": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
                     "status": "online"
                 }, merge=True)
         print(f"[*] Synced {len(lines)} active DHCP leases to Cloud.")
@@ -104,14 +108,19 @@ def main():
     print("   SHADOWTRAP CLOUD BRIDGE ACTIVE   ")
     print("="*40 + "\n")
     
-    # Set AP Status to Live
-    db.collection('system').document('status').set({
-        "ap_active": True,
-        "ids_active": True,
-        "last_heartbeat": datetime.utcnow().isoformat() + "Z",
-        "ssid": "Neo-AP", 
-        "interface": "wlan0_ap"
-    }, merge=True)
+    try:
+        # Set AP Status to Live
+        db.collection('system').document('status').set({
+            "ap_active": True,
+            "ids_active": True,
+            "last_heartbeat": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+            "ssid": "Neo-AP", 
+            "interface": "wlan0_ap"
+        }, merge=True)
+    except Exception as e:
+        print(f"[-] CRITICAL ERROR: Could not connect to Firestore. {e}")
+        print("[*] Ensure the Cloud Firestore API is enabled in your Google Cloud Console.")
+        return
 
     last_device_sync = 0
     
@@ -128,7 +137,7 @@ def main():
                 if time.time() - last_device_sync > 30:
                     update_devices()
                     db.collection('system').document('status').update({
-                        "last_heartbeat": datetime.utcnow().isoformat() + "Z",
+                        "last_heartbeat": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
                         "ap_active": True
                     })
                     last_device_sync = time.time()
@@ -137,7 +146,10 @@ def main():
                 continue
     except KeyboardInterrupt:
         print("\n[!] Stopping Bridge...")
-        db.collection('system').document('status').update({"ap_active": False})
+        try:
+            db.collection('system').document('status').update({"ap_active": False})
+        except:
+            pass
 
 if __name__ == "__main__":
     main()
