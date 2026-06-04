@@ -14,7 +14,8 @@ import {
   Terminal,
   Database,
   Fingerprint,
-  Zap
+  Zap,
+  Download
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -22,9 +23,31 @@ import { Button } from "@/components/ui/button";
 export default function IntelPage() {
   const EMERGING_IOCS = [
     { type: 'IP', value: '185.25.12.34', classification: 'C2 Server', source: 'AlienVault' },
-    { type: 'HASH', value: '452a...98f', classification: 'Ransomware', source: 'MISP' },
+    { type: 'HASH', value: '452a88f7b32c98f', classification: 'Ransomware', source: 'MISP' },
     { type: 'DOMAIN', value: 'malware-drop.top', classification: 'Phishing', source: 'ShadowTrap Labs' },
+    { type: 'IP', value: '103.45.122.10', classification: 'Brute Force', source: 'HoneyDB' },
   ];
+
+  const handleDownloadDigest = () => {
+    const reportData = {
+      reportType: "Threat Intelligence Digest",
+      timestamp: new Date().toISOString(),
+      indexedIOCs: EMERGING_IOCS,
+      globalStatus: "Optimal",
+      aptTrackingCount: 42,
+      analysis: "ShadowTrap is currently prioritizing C2 beaconing signatures identified in the HR-VDI subnet. These match patterns recently observed in the Gootloader campaign."
+    };
+
+    const blob = new Blob([JSON.stringify(reportData, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `shadowtrap-intel-digest-${new Date().toISOString().split('T')[0]}.json`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
 
   return (
     <div className="flex min-h-screen bg-background text-foreground font-body">
@@ -96,16 +119,48 @@ export default function IntelPage() {
                   <Globe className="w-5 h-5 text-primary" /> Global Attack Propagation
                 </CardTitle>
               </CardHeader>
-              <CardContent className="h-[400px] flex items-center justify-center relative bg-black/40">
-                <div className="absolute inset-0 opacity-10 flex items-center justify-center">
+              <CardContent className="h-[400px] flex items-center justify-center relative bg-black/40 p-0">
+                <div className="absolute inset-0 opacity-10 flex items-center justify-center pointer-events-none">
                    <Globe className="w-64 h-64 text-primary animate-pulse" />
                 </div>
-                <div className="text-center space-y-4 relative z-10">
-                   <Activity className="w-12 h-12 text-primary mx-auto opacity-20" />
-                   <p className="text-xs font-bold text-muted-foreground uppercase tracking-[0.3em]">Neural Traffic Mapping...</p>
-                   <p className="text-[10px] text-muted-foreground italic max-w-sm mx-auto">
-                     This visualization correlates outbound honeypot probes with global botnet command centers.
+                
+                {/* Visualizing Neural Mapping */}
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <div className="w-full h-full relative overflow-hidden">
+                    {/* Simulated "Neural" Connections */}
+                    {[...Array(6)].map((_, i) => (
+                      <div 
+                        key={i} 
+                        className="absolute h-px bg-gradient-to-r from-transparent via-primary/40 to-transparent"
+                        style={{
+                          width: '100%',
+                          top: `${15 + i * 15}%`,
+                          left: `${(i % 2) * -20}%`,
+                          transform: `rotate(${i * 10 - 25}deg)`,
+                          animation: `pulse ${2 + i}s infinite alternate`
+                        }}
+                      />
+                    ))}
+                  </div>
+                </div>
+
+                <div className="text-center space-y-4 relative z-10 p-8">
+                   <Activity className="w-12 h-12 text-primary mx-auto opacity-40" />
+                   <h4 className="text-sm font-bold text-white uppercase tracking-[0.3em]">Neural Traffic Mapping</h4>
+                   <p className="text-[11px] text-muted-foreground italic max-w-lg mx-auto leading-relaxed">
+                     This visualization correlates outbound honeypot probes with global botnet command centers. 
+                     **Neural Mapping** uses heuristic weighting to identify the origin of fragmented reconnaissance packets.
                    </p>
+                   <div className="flex justify-center gap-4 pt-4">
+                     <div className="flex flex-col items-center">
+                       <span className="text-[10px] font-bold text-primary uppercase">Nodes</span>
+                       <span className="text-lg font-headline font-bold">148</span>
+                     </div>
+                     <div className="flex flex-col items-center border-l border-white/10 pl-4">
+                       <span className="text-[10px] font-bold text-accent uppercase">Pathways</span>
+                       <span className="text-lg font-headline font-bold">1,024</span>
+                     </div>
+                   </div>
                 </div>
               </CardContent>
             </Card>
@@ -138,8 +193,11 @@ export default function IntelPage() {
                    <div className="p-3 rounded-lg bg-primary/5 border border-primary/10 text-[10px] leading-relaxed italic text-muted-foreground">
                      ShadowTrap is currently prioritizing **C2 beaconing** signatures identified in the HR-VDI subnet. These match patterns recently observed in the **Gootloader** campaign.
                    </div>
-                   <Button className="w-full h-10 bg-accent hover:bg-accent/80 text-white uppercase font-bold text-[10px] tracking-widest">
-                     Download Full Intel Digest
+                   <Button 
+                    onClick={handleDownloadDigest}
+                    className="w-full h-10 bg-accent hover:bg-accent/80 text-white uppercase font-bold text-[10px] tracking-widest gap-2"
+                   >
+                     <Download className="w-3 h-3" /> Download Full Intel Digest
                    </Button>
                 </div>
               </CardContent>
