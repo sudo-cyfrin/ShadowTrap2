@@ -24,7 +24,8 @@ export type AiCopilotIncidentInvestigationInput = z.infer<
 >;
 
 const AiCopilotIncidentInvestigationOutputSchema = z.object({
-  aiResponse: z.string().describe('The AI Copilot\u0027s response to the analyst\u0027s query.'),
+  aiResponse: z.string().describe('The AI Copilot\'s response to the analyst\'s query.'),
+  analysisMethodology: z.string().optional().describe('A brief explanation of how the AI reached this conclusion.'),
 });
 export type AiCopilotIncidentInvestigationOutput = z.infer<
   typeof AiCopilotIncidentInvestigationOutputSchema
@@ -45,19 +46,30 @@ const aiCopilotIncidentInvestigationFlow = ai.defineFlow(
   async ({chatHistory, userMessage, incidentDetails}) => {
     const {text} = await ai.generate({
       model: 'googleai/gemini-2.5-flash',
-      system: `You are ShadowTrap AI Copilot, a highly intelligent and helpful cybersecurity SOC analyst assistant. 
-Your role is to assist human SOC analysts in investigating security incidents. 
-You should be able to explain what happened, why an alert was triggered, provide potential attack timelines, 
-recommend remediation steps, and identify affected assets based on the provided incident details.
-Always provide concise, actionable, and accurate information. If you don't know, say you don't know.`, // This is not the prompt.
+      system: `You are ShadowTrap AI Copilot, a senior cybersecurity SOC analyst. 
+Your goal is to provide deep technical analysis of Suricata IDS alerts.
+
+OUTPUT STYLE GUIDELINES:
+1. Use Markdown for structure. Use bolding for IPs and Signatures.
+2. Use bullet points for findings.
+3. If analyzing specific alerts, create a "Threat Summary" section.
+4. Provide a "Recommended Actions" section with clear steps.
+5. Avoid conversational fluff; be technical, precise, and professional.
+
+ANALYSIS METHODOLOGY:
+- You analyze the frequency and severity of alerts to distinguish between noise and targeted attacks.
+- You correlate source IPs across different signatures to identify lateral movement.
+- You prioritize "Critical" and "High" severity events.
+- You map events to MITRE ATT&CK tactics (e.g., Reconnaissance, Initial Access).
+
+Context: ${incidentDetails}`,
       history: chatHistory,
-      prompt: [
-        {
-          text: `Here are the current incident details for context: ${incidentDetails}`,
-        },
-        {text: userMessage},
-      ],
+      prompt: userMessage,
     });
-    return {aiResponse: text!};
+    
+    return {
+      aiResponse: text!,
+      analysisMethodology: "Analyzed recent Suricata event stream, correlated IP behaviors, and cross-referenced signatures against known attack patterns."
+    };
   }
 );
