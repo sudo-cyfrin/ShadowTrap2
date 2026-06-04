@@ -17,6 +17,10 @@ LEASES_PATH = "/var/lib/misc/dnsmasq.leases"
 # Path to your Firebase service account key
 SERVICE_ACCOUNT_KEY = os.path.join(os.path.dirname(__file__), "serviceAccountKey.json")
 
+# Deduplication cache: {(signature, src, dest): last_timestamp}
+alert_cache = {}
+DEDUPLICATION_WINDOW = 10  # Seconds to ignore duplicate alerts
+
 if not os.path.exists(SERVICE_ACCOUNT_KEY):
     print(f"[-] Error: {SERVICE_ACCOUNT_KEY} not found.")
     print("[*] Please download your service account key from Firebase and place it in src/scripts/")
@@ -49,27 +53,49 @@ def tail_f(file_path):
 
 def map_severity(suricata_severity):
     """Maps Suricata numerical severity to ShadowTrap categories."""
-    # Suricata: 1 = High, 2 = Medium, 3 = Low, 4 = Info
+    # Suricata: 1 = High/Critical, 2 = Medium, 3 = Low
     if suricata_severity == 1: return "Critical"
     if suricata_severity == 2: return "High"
     if suricata_severity == 3: return "Medium"
     return "Low"
 
 def push_alert(data):
-    """Pushes a Suricata alert to Firestore."""
+    """Pushes a Suricata alert to Firestore with deduplication."""
     try:
         alert = data.get("alert", {})
+        signature = alert.get("signature", "Generic Attack Pattern")
+        src_ip = data.get("src_ip")
+        dest_ip = data.get("dest_ip")
+        
+        # Deduplication Logic
+        cache_key = (signature, src_ip, dest_ip)
+        now = time.time()
+        
+        if cache_key in alert_cache:
+            if now - alert_cache[cache_key] < DEDUPLICATION_WINDOW:
+                # Still in the silent window for this specific alert pair
+                return
+        
+        alert_cache[cache_key] = now
+        
         doc_data = {
             "timestamp": data.get("timestamp"),
-            "src_ip": data.get("src_ip"),
-            "dest_ip": data.get("dest_ip"),
+            "src_ip": src_ip,
+            "dest_ip": dest_ip,
             "event_type": data.get("event_type", "alert"),
             "severity": map_severity(alert.get("severity", 3)),
-            "signature": alert.get("signature", "Generic Attack Pattern"),
+            "signature": signature,
             "status": "Blocked" if data.get("action") == "blocked" else "Logged"
         }
+        
         db.collection('alerts').add(doc_data)
         print(f"[!] ALERT UPLOADED: {doc_data['signature']} from {doc_data['src_ip']}")
+        
+        # Periodic cache cleanup (keep memory low)
+        if len(alert_cache) > 1000:
+            expired = [k for k, v in alert_cache.items() if now - v > DEDUPLICATION_WINDOW]
+            for k in expired: del alert_cache[k]
+            
     except Exception as e:
         print(f"[-] Error pushing alert: {e}")
 
@@ -99,7 +125,8 @@ def update_devices():
                     "last_seen": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
                     "status": "online"
                 }, merge=True)
-        print(f"[*] Synced {len(lines)} active DHCP leases to Cloud.")
+        if lines:
+            print(f"[*] Synced {len(lines)} active DHCP leases to Cloud.")
     except Exception as e:
         print(f"[-] Error updating devices: {e}")
 
@@ -109,7 +136,7 @@ def main():
     print("="*40 + "\n")
     
     try:
-        # Set AP Status to Live
+        # Set AP Status to Live using UTC aware objects
         db.collection('system').document('status').set({
             "ap_active": True,
             "ids_active": True,
@@ -119,7 +146,9 @@ def main():
         }, merge=True)
     except Exception as e:
         print(f"[-] CRITICAL ERROR: Could not connect to Firestore. {e}")
-        print("[*] Ensure the Cloud Firestore API is enabled in your Google Cloud Console.")
+        if "PERMISSION_DENIED" in str(e) and "Cloud Firestore API" in str(e):
+            print("\n[!] ACTION REQUIRED: You must enable the Cloud Firestore API in the Google Cloud Console.")
+            print("[*] Link: https://console.developers.google.com/apis/api/firestore.googleapis.com/overview")
         return
 
     last_device_sync = 0
@@ -129,7 +158,7 @@ def main():
             try:
                 data = json.loads(line)
                 
-                # Push alerts instantly
+                # Push alerts instantly (filtered by event_type)
                 if data.get("event_type") == "alert":
                     push_alert(data)
                 
