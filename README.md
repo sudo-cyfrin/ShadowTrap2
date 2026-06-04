@@ -13,7 +13,11 @@ The dashboard requires a live Firestore database.
 2.  Select your project.
 3.  In the left sidebar, click **Firestore Database**.
 4.  Click **Create database**.
-5.  Select a location and start in **Production mode**.
+5.  **Crucial Choices**:
+    *   **Edition**: Select **Standard**.
+    *   **Mode**: Select **Native Mode** (Required for Firebase SDKs).
+    *   **Security**: Start in **Production mode**.
+    *   **Location**: Pick the region closest to you.
 
 ### 2. Start the Virtual Access Point
 Run your AP setup script. This creates the `192.168.200.0/24` network and the NFQUEUE routing.
@@ -48,7 +52,7 @@ sudo python3 src/scripts/bridge.py
 ## 🛑 Troubleshooting 404/403 Errors
 
 If you see a `404` or `PERMISSION_DENIED` error when running the bridge:
-- **404 Database not found**: You enabled the API but didn't click "Create Database" in the Firestore tab of the Firebase Console.
+- **404 Database not found**: You enabled the API but didn't click "Create Database" in the Firestore tab of the Firebase Console. Ensure you chose **Native Mode**.
 - **403 API Disabled**: Follow the link in the error message to enable the "Cloud Firestore API" in Google Cloud Console.
 
 ## Dashboard Features
