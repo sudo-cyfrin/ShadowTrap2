@@ -2,9 +2,8 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Sparkles, ArrowRight, BrainCircuit, RefreshCw } from "lucide-react";
+import { RefreshCw, BrainCircuit } from "lucide-react";
 
 const INSIGHTS = [
   "Detected lateral movement pattern consistent with APT28. Recommending host isolation for HR-VDI-04.",
@@ -23,24 +22,29 @@ export function AICopilotWidget() {
     const currentInsight = INSIGHTS[index];
     let i = 0;
     
-    // Reset state for new insight
+    // Clear any existing timer and reset local state
+    if (timerRef.current) clearInterval(timerRef.current);
     setInsight("");
     setIsTyping(true);
 
-    // Clear any existing timer
-    if (timerRef.current) clearInterval(timerRef.current);
-
     timerRef.current = setInterval(() => {
-      setInsight(currentInsight.substring(0, i));
       i++;
       if (i > currentInsight.length) {
-        if (timerRef.current) clearInterval(timerRef.current);
+        if (timerRef.current) {
+          clearInterval(timerRef.current);
+          timerRef.current = null;
+        }
         setIsTyping(false);
+      } else {
+        setInsight(currentInsight.substring(0, i));
       }
     }, 30);
 
     return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
     };
   }, [index]);
 
@@ -51,14 +55,19 @@ export function AICopilotWidget() {
           <BrainCircuit className="w-5 h-5 text-primary animate-pulse" />
           <h3 className="font-headline text-lg tracking-tight">AI Analyst</h3>
         </div>
-        <Button variant="ghost" size="icon" onClick={() => setIndex((prev) => (prev + 1) % INSIGHTS.length)} className="h-8 w-8 text-muted-foreground hover:text-primary">
+        <Button 
+          variant="ghost" 
+          size="icon" 
+          onClick={() => setIndex((prev) => (prev + 1) % INSIGHTS.length)} 
+          className="h-8 w-8 text-muted-foreground hover:text-primary"
+        >
           <RefreshCw className="w-4 h-4" />
         </Button>
       </div>
 
-      <div className="flex-1 glass-panel rounded-xl p-4 mb-4 relative overflow-hidden group">
+      <div className="flex-1 glass-panel rounded-xl p-4 mb-4 relative overflow-hidden group min-h-[120px]">
         <div className="absolute top-0 left-0 w-1 h-full bg-primary/40 group-hover:bg-primary transition-colors" />
-        <div className="text-sm font-medium leading-relaxed font-body min-h-[60px]">
+        <div className="text-sm font-medium leading-relaxed font-body">
           {insight}
           {isTyping && <span className="inline-block w-1.5 h-4 ml-1 bg-primary animate-pulse align-middle" />}
         </div>

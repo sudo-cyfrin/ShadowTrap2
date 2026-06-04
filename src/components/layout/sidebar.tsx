@@ -1,7 +1,7 @@
 
 "use client";
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from "@/lib/utils";
@@ -36,7 +36,13 @@ const NAV_ITEMS = [
 export function Sidebar() {
   const pathname = usePathname();
   const db = useFirestore();
-  const { data: systemStatus } = useDoc(db ? doc(db, 'system', 'status') : null);
+  
+  const systemStatusRef = useMemo(() => {
+    if (!db) return null;
+    return doc(db, 'system', 'status');
+  }, [db]);
+
+  const { data: systemStatus } = useDoc(systemStatusRef);
 
   const isOnline = systemStatus?.ap_active === true;
 
