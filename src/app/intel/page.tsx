@@ -25,7 +25,7 @@ import { Button } from "@/components/ui/button";
 export default function IntelPage() {
   // Realistic "Canned" IOCs for the prototype
   const EMERGING_IOCS = [
-    { type: 'IP', value: '185.25.12.34', classification: 'C2 Server (Gootloader)', source: 'AlienVault OTX' },
+    { type: 'IP', value: '185.25.12.34', classification: 'C2 Server (Gootloader)', source: 'OSINT Community' },
     { type: 'HASH (SHA256)', value: '452a88f7b32c98f828ac9647891782627e1f9676', classification: 'LockBit Ransomware', source: 'MalwareBazaar' },
     { type: 'DOMAIN', value: 'system-update-portal.top', classification: 'Phishing (Microsoft impersonation)', source: 'ShadowTrap Labs' },
     { type: 'IP', value: '103.45.122.10', classification: 'SSH Brute Force Botnet', source: 'HoneyDB' },
@@ -67,7 +67,6 @@ export default function IntelPage() {
   };
 
   const externalFeeds = [
-    { name: "AlienVault OTX", url: "https://otx.alienvault.com/pulses", description: "Open Threat Exchange Community Feed" },
     { name: "Check Point ThreatMap", url: "https://threatmap.checkpoint.com/", description: "Live Global Attack Visualization" },
     { name: "SANS Internet Storm Center", url: "https://isc.sans.edu/", description: "Daily Cyber Security News & Handlers Log" }
   ];
@@ -102,7 +101,7 @@ export default function IntelPage() {
                   </div>
                </div>
                <p className="text-[10px] text-muted-foreground leading-relaxed italic">
-                 Indexed from MISP, AlienVault, and OSINT feeds.
+                 Indexed from MISP, HoneyDB, and OSINT feeds.
                </p>
             </Card>
             <Card className="glass-panel border-white/5 p-6 flex flex-col justify-between">
