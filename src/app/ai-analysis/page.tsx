@@ -7,6 +7,7 @@ import { Header } from "@/components/layout/header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Card } from "@/components/ui/card";
 import { BrainCircuit, Send, User, Bot, Sparkles, AlertTriangle } from "lucide-react";
 import { aiCopilotIncidentInvestigation } from "@/ai/flows/ai-copilot-incident-investigation-flow";
 import { useCollection, useFirestore } from '@/firebase';
@@ -27,7 +28,10 @@ export default function AIAnalysisPage() {
 
   useEffect(() => {
     if (scrollRef.current) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+      const scrollContainer = scrollRef.current.querySelector('[data-radix-scroll-area-viewport]');
+      if (scrollContainer) {
+        scrollContainer.scrollTop = scrollContainer.scrollHeight;
+      }
     }
   }, [messages]);
 
@@ -77,19 +81,19 @@ export default function AIAnalysisPage() {
               </div>
               <div>
                 <h1 className="text-2xl font-headline font-bold">AI Threat Copilot</h1>
-                <p className="text-xs text-muted-foreground uppercase tracking-widest font-bold">Augmented Incident Response</p>
+                <p className="text-[10px] text-muted-foreground uppercase tracking-widest font-bold">Augmented Incident Response</p>
               </div>
             </div>
             {recentAlerts && recentAlerts.length > 0 && (
               <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-[10px] font-bold">
                 <AlertTriangle className="w-3 h-3" />
-                <span>{recentAlerts.length} RECENT CRITICAL EVENTS IN CONTEXT</span>
+                <span>{recentAlerts.length} RECENT EVENTS IN CONTEXT</span>
               </div>
             )}
           </div>
 
           <Card className="flex-1 glass-panel border-white/5 flex flex-col overflow-hidden">
-            <ScrollArea className="flex-1 p-6" viewportRef={scrollRef}>
+            <ScrollArea className="flex-1 p-6" ref={scrollRef}>
               <div className="space-y-6">
                 {messages.map((msg, i) => (
                   <div key={i} className={`flex gap-4 ${msg.role === 'user' ? 'flex-row-reverse' : ''}`}>
@@ -113,7 +117,7 @@ export default function AIAnalysisPage() {
                       <Bot className="w-5 h-5 text-primary" />
                     </div>
                     <div className="max-w-[80%] p-4 rounded-2xl bg-white/5 border border-white/10 rounded-tl-none italic text-muted-foreground text-sm">
-                      ShadowTrap is analyzing logs and crafting a response...
+                      ShadowTrap is analyzing logs...
                     </div>
                   </div>
                 )}
@@ -136,20 +140,6 @@ export default function AIAnalysisPage() {
                 >
                   <Send className="w-5 h-5" />
                 </Button>
-              </div>
-              <div className="mt-3 flex gap-4 overflow-x-auto pb-2 scrollbar-hide">
-                <button 
-                  onClick={() => setInput("Summarize the latest critical alerts.")}
-                  className="whitespace-nowrap px-3 py-1 rounded-full border border-white/10 text-[10px] font-bold text-muted-foreground hover:border-primary/40 hover:text-primary transition-colors flex items-center gap-1.5"
-                >
-                  <Sparkles className="w-3 h-3" /> Summarize Alerts
-                </button>
-                <button 
-                  onClick={() => setInput("Analyze network traffic for beaconing.")}
-                  className="whitespace-nowrap px-3 py-1 rounded-full border border-white/10 text-[10px] font-bold text-muted-foreground hover:border-primary/40 hover:text-primary transition-colors flex items-center gap-1.5"
-                >
-                  <BrainCircuit className="w-3 h-3" /> Check Beaconing
-                </button>
               </div>
             </div>
           </Card>

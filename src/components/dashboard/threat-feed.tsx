@@ -35,7 +35,6 @@ export function ThreatFeed() {
   const formatTime = (ts: string) => {
     try {
       if (!ts) return 'N/A';
-      // Handle the ISO format with offset shown in user screenshot
       return new Date(ts).toLocaleTimeString();
     } catch {
       return 'N/A';
@@ -44,13 +43,13 @@ export function ThreatFeed() {
 
   if (error) {
     return (
-      <div className="p-6 flex flex-col items-center justify-center text-center space-y-4 glass-panel border-destructive/20">
+      <div className="p-6 flex flex-col items-center justify-center text-center space-y-4 border border-destructive/20 rounded-xl bg-destructive/5">
         <AlertCircle className="w-10 h-10 text-destructive animate-pulse" />
         <div>
           <h3 className="text-sm font-bold text-destructive uppercase tracking-widest">Connection Error</h3>
-          <p className="text-xs text-muted-foreground mt-1 max-w-[250px] mx-auto">
+          <p className="text-[10px] text-muted-foreground mt-1 max-w-[250px] mx-auto">
             {error.message.includes('permission') 
-              ? "Missing permissions. Please check your Firestore Security Rules."
+              ? "Access denied. Ensure your Firestore Security Rules allow public read access for testing."
               : `System Error: ${error.message}`}
           </p>
         </div>

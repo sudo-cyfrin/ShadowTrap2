@@ -1,3 +1,4 @@
+
 export const firebaseConfig = {
   apiKey: "AIzaSyA9G-YN_6ESSLcLmgnZutsGMZAouwvGIJU",
   authDomain: "studio-33448276-effde.firebaseapp.com",
