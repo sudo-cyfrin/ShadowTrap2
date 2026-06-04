@@ -3,6 +3,12 @@
 
 Enterprise-grade cybersecurity security operations center with AI analysis and automated response.
 
+## 💰 Cost & Billing (Development Mode)
+This prototype is designed to run on **Free Tiers**:
+- **Firebase**: Stay on the **Spark (Free) Plan**. Do not upgrade to "Blaze" unless you exceed 50,000 Firestore reads/day.
+- **Gemini AI**: Uses the `google-genai` plugin which provides a free-of-charge tier for developers (subject to rate limits).
+- **Local Scripts**: The Python bridge and Suricata incur no service costs as they run locally.
+
 ## 🚀 Execution Sequence (Hardware Integration)
 
 To get your local setup talking to the cloud dashboard, follow these steps in order:
@@ -16,7 +22,7 @@ The dashboard requires a live Firestore database.
 5.  **Crucial Choices**:
     *   **Edition**: Select **Standard**.
     *   **Mode**: Select **Native Mode** (Required for Firebase SDKs).
-    *   **Security**: Start in **Production mode**.
+    *   **Security**: Start in **Production mode** (We have provided rules in `firestore.rules`).
     *   **Location**: Pick the region closest to you.
 
 ### 2. Start the Virtual Access Point
