@@ -31,27 +31,56 @@ import {
   ResponsiveContainer 
 } from 'recharts';
 import { useCollection, useFirestore } from '@/firebase';
-import { collection } from 'firebase/firestore';
-
-const TRAFFIC_DATA = [
-  { name: '00:00', incoming: 4000, suspicious: 2400 },
-  { name: '04:00', incoming: 3000, suspicious: 1398 },
-  { name: '08:00', incoming: 2000, suspicious: 9800 },
-  { name: '12:00', incoming: 2780, suspicious: 3908 },
-  { name: '16:00', incoming: 1890, suspicious: 4800 },
-  { name: '20:00', incoming: 2390, suspicious: 3800 },
-  { name: '23:59', incoming: 3490, suspicious: 4300 },
-];
+import { collection, query, orderBy, limit } from 'firebase/firestore';
 
 export default function DashboardPage() {
   const db = useFirestore();
-  const { data: alerts } = useCollection(db ? collection(db, 'alerts') : null);
   
-  // Dynamic risk score based on high severity alerts
+  // Fetch more alerts for the graph calculation
+  const chartQuery = React.useMemo(() => {
+    if (!db) return null;
+    return query(collection(db, 'alerts'), orderBy('timestamp', 'desc'), limit(100));
+  }, [db]);
+
+  const { data: alerts } = useCollection(chartQuery);
+  
+  // Dynamic risk score calculation
   const riskScore = React.useMemo(() => {
-    if (!alerts) return 42;
+    if (!alerts) return 0;
     const highSeverity = alerts.filter(a => a.severity === 'Critical' || a.severity === 'High').length;
-    return Math.min(100, 20 + highSeverity * 5);
+    return Math.min(100, Math.floor((highSeverity / (alerts.length || 1)) * 100));
+  }, [alerts]);
+
+  // Transform Firestore alerts into chart data (last 24 hours buckets)
+  const chartData = React.useMemo(() => {
+    const buckets: Record<string, { name: string, incoming: number, suspicious: number }> = {};
+    
+    // Create 6-hour interval buckets for the last 24 hours
+    const now = new Date();
+    for (let i = 5; i >= 0; i--) {
+      const d = new Date(now.getTime() - i * 4 * 60 * 60 * 1000);
+      const timeStr = d.getHours().toString().padStart(2, '0') + ':00';
+      buckets[timeStr] = { name: timeStr, incoming: 0, suspicious: 0 };
+    }
+
+    if (alerts) {
+      alerts.forEach(alert => {
+        const alertTime = new Date(alert.timestamp);
+        const hour = alertTime.getHours();
+        // Snap to nearest 4-hour bucket for simplicity in visualization
+        const bucketHour = Math.floor(hour / 4) * 4;
+        const bucketKey = bucketHour.toString().padStart(2, '0') + ':00';
+        
+        if (buckets[bucketKey]) {
+          buckets[bucketKey].incoming += 1;
+          if (alert.severity === 'Critical' || alert.severity === 'High') {
+            buckets[bucketKey].suspicious += 1;
+          }
+        }
+      });
+    }
+
+    return Object.values(buckets);
   }, [alerts]);
 
   return (
@@ -92,7 +121,7 @@ export default function DashboardPage() {
               </CardHeader>
               <CardContent className="pt-6 h-[240px]">
                 <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={TRAFFIC_DATA}>
+                  <AreaChart data={chartData}>
                     <defs>
                       <linearGradient id="colorIn" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.3}/>
@@ -126,7 +155,6 @@ export default function DashboardPage() {
 
           {/* Main Action Area */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {/* Live Threat Feed */}
             <Card className="lg:col-span-2 glass-panel border-white/5 flex flex-col">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-6">
                 <CardTitle className="text-lg font-headline flex items-center gap-2">
@@ -146,7 +174,6 @@ export default function DashboardPage() {
               </CardContent>
             </Card>
 
-            {/* Network Topology & Quick Response */}
             <div className="space-y-6">
               <Card className="glass-panel border-white/5 overflow-hidden">
                 <CardHeader className="pb-4">
