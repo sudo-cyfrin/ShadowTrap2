@@ -5,15 +5,16 @@ import React from 'react';
 import { Sidebar } from "@/components/layout/sidebar";
 import { Header } from "@/components/layout/header";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { Database, Laptop, Server, Smartphone, ShieldAlert, CheckCircle2, Clock } from "lucide-react";
-import { useCollection, useFirestore } from '@/firebase';
-import { collection } from 'firebase/firestore';
+import { Database, Laptop, Server, Smartphone, ShieldAlert, CheckCircle2, Clock, Wifi, WifiOff } from "lucide-react";
+import { useCollection, useDoc, useFirestore } from '@/firebase';
+import { collection, doc } from 'firebase/firestore';
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 export default function IngestionPage() {
   const db = useFirestore();
   const { data: devices } = useCollection(db ? collection(db, 'devices') : null);
+  const { data: systemStatus } = useDoc(db ? doc(db, 'system', 'status') : null);
 
   const getDeviceIcon = (hostname: string) => {
     if (hostname?.toLowerCase().includes('srv')) return <Server className="w-5 h-5" />;
@@ -21,15 +22,23 @@ export default function IngestionPage() {
     return <Laptop className="w-5 h-5" />;
   };
 
+  const isAPActive = systemStatus?.ap_active === true;
+
   return (
     <div className="flex min-h-screen bg-background text-foreground">
       <Sidebar />
       <div className="flex-1 flex flex-col">
         <Header />
         <main className="p-8 space-y-8 max-w-[1600px] mx-auto w-full">
-          <div>
-            <h1 className="text-3xl font-headline font-bold tracking-tight">Data Ingestion</h1>
-            <p className="text-muted-foreground">Monitoring virtual Access Point connections and packet streams.</p>
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-3xl font-headline font-bold tracking-tight">Data Ingestion</h1>
+              <p className="text-muted-foreground">Monitoring virtual Access Point connections and packet streams.</p>
+            </div>
+            <Badge variant="outline" className={`px-4 py-2 gap-2 text-sm font-bold uppercase tracking-widest ${isAPActive ? 'border-emerald-500 text-emerald-500 bg-emerald-500/5' : 'border-destructive text-destructive bg-destructive/5'}`}>
+              {isAPActive ? <Wifi className="w-4 h-4" /> : <WifiOff className="w-4 h-4" />}
+              AP STATUS: {isAPActive ? 'LIVE' : 'OFFLINE'}
+            </Badge>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -49,12 +58,12 @@ export default function IngestionPage() {
             <Card className="glass-panel border-white/5">
               <CardContent className="pt-6">
                 <div className="flex items-center gap-4">
-                  <div className="p-3 rounded-xl bg-emerald-500/10 text-emerald-500">
+                  <div className={`p-3 rounded-xl ${isAPActive ? 'bg-emerald-500/10 text-emerald-500' : 'bg-destructive/10 text-destructive'}`}>
                     <CheckCircle2 className="w-6 h-6" />
                   </div>
                   <div>
                     <p className="text-sm text-muted-foreground font-bold uppercase tracking-widest">Ingestion Status</p>
-                    <p className="text-3xl font-headline font-bold">Healthy</p>
+                    <p className="text-3xl font-headline font-bold">{isAPActive ? 'Healthy' : 'Disconnected'}</p>
                   </div>
                 </div>
               </CardContent>
@@ -66,8 +75,8 @@ export default function IngestionPage() {
                     <Clock className="w-6 h-6" />
                   </div>
                   <div>
-                    <p className="text-sm text-muted-foreground font-bold uppercase tracking-widest">Uptime</p>
-                    <p className="text-3xl font-headline font-bold">99.9%</p>
+                    <p className="text-sm text-muted-foreground font-bold uppercase tracking-widest">Interface</p>
+                    <p className="text-3xl font-headline font-bold truncate max-w-[150px]">{systemStatus?.interface || 'N/A'}</p>
                   </div>
                 </div>
               </CardContent>

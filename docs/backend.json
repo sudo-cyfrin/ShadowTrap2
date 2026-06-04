@@ -29,6 +29,18 @@
         "status": { "type": "string", "enum": ["online", "offline", "suspicious"] }
       },
       "required": ["ip", "mac", "status"]
+    },
+    "SystemState": {
+      "title": "System State",
+      "description": "The current operational status of the AP and IDS",
+      "type": "object",
+      "properties": {
+        "ap_active": { "type": "boolean" },
+        "ids_active": { "type": "boolean" },
+        "last_heartbeat": { "type": "string", "format": "date-time" },
+        "ssid": { "type": "string" },
+        "interface": { "type": "string" }
+      }
     }
   },
   "auth": {
@@ -42,6 +54,10 @@
     "/devices/{deviceId}": {
       "schema": "Device",
       "description": "Registry of devices connected to the Neo AP"
+    },
+    "/system/status": {
+      "schema": "SystemState",
+      "description": "Global status of the Neo AP hardware"
     }
   }
 }

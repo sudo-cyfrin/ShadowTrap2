@@ -18,6 +18,8 @@ import {
   Terminal,
   Activity
 } from "lucide-react";
+import { useFirestore, useDoc } from '@/firebase';
+import { doc } from 'firebase/firestore';
 
 const NAV_ITEMS = [
   { label: 'Dashboard', icon: LayoutDashboard, href: '/' },
@@ -33,6 +35,10 @@ const NAV_ITEMS = [
 
 export function Sidebar() {
   const pathname = usePathname();
+  const db = useFirestore();
+  const { data: systemStatus } = useDoc(db ? doc(db, 'system', 'status') : null);
+
+  const isOnline = systemStatus?.ap_active === true;
 
   return (
     <aside className="w-64 flex-shrink-0 border-r border-white/5 bg-card/30 backdrop-blur-xl h-screen flex flex-col sticky top-0">
@@ -77,17 +83,24 @@ export function Sidebar() {
           <div className="flex items-center justify-between text-[10px] font-bold text-muted-foreground tracking-widest uppercase">
             <span>System Status</span>
             <div className="flex items-center gap-1.5">
-              <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shadow-[0_0_8px_rgba(16,185,129,0.5)]" />
-              <span className="text-emerald-500">Online</span>
+              <div className={cn(
+                "w-2 h-2 rounded-full animate-pulse",
+                isOnline ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]" : "bg-destructive shadow-[0_0_8px_rgba(239,68,68,0.5)]"
+              )} />
+              <span className={isOnline ? "text-emerald-500" : "text-destructive"}>
+                {isOnline ? 'Online' : 'Offline'}
+              </span>
             </div>
           </div>
           <div className="space-y-2">
             <div className="h-1.5 w-full bg-white/5 rounded-full overflow-hidden">
-              <div className="h-full bg-primary w-[65%] glow-primary" />
+              <div 
+                className={cn("h-full transition-all duration-500", isOnline ? "bg-primary w-[65%] glow-primary" : "bg-muted w-0")} 
+              />
             </div>
             <p className="text-[10px] text-muted-foreground flex justify-between">
-              <span>CPU Load</span>
-              <span>65%</span>
+              <span>{isOnline ? 'System Stable' : 'Awaiting Engine...'}</span>
+              <span>{isOnline ? '65%' : '0%'}</span>
             </p>
           </div>
         </div>
