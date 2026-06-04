@@ -53,11 +53,31 @@ def tail_f(file_path):
 
 def map_severity(suricata_severity):
     """Maps Suricata numerical severity to ShadowTrap categories."""
-    # Suricata: 1 = High/Critical, 2 = Medium, 3 = Low
     if suricata_severity == 1: return "Critical"
     if suricata_severity == 2: return "High"
     if suricata_severity == 3: return "Medium"
     return "Low"
+
+def check_honeypot_hit(data):
+    """Checks if the destination IP is a registered honeypot and updates Firestore."""
+    try:
+        dest_ip = data.get("dest_ip")
+        if not dest_ip: return
+        
+        # Query Firestore for a honeypot with this IP
+        honeypots = db.collection('honeypots').where('ip', '==', dest_ip).limit(1).stream()
+        
+        for hp in honeypots:
+            hp_id = hp.id
+            db.collection('honeypots').document(hp_id).update({
+                'hits': firestore.Increment(1),
+                'last_hit': datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+                'status': 'Compromised'
+            })
+            print(f"[!] HONEYPOT HIT DETECTED: {dest_ip} is under engagement!")
+            
+    except Exception as e:
+        print(f"[-] Error updating honeypot hits: {e}")
 
 def push_alert(data):
     """Pushes a Suricata alert to Firestore with deduplication."""
@@ -73,7 +93,6 @@ def push_alert(data):
         
         if cache_key in alert_cache:
             if now - alert_cache[cache_key] < DEDUPLICATION_WINDOW:
-                # Still in the silent window for this specific alert pair
                 return
         
         alert_cache[cache_key] = now
@@ -91,7 +110,9 @@ def push_alert(data):
         db.collection('alerts').add(doc_data)
         print(f"[!] ALERT UPLOADED: {doc_data['signature']} from {doc_data['src_ip']}")
         
-        # Periodic cache cleanup (keep memory low)
+        # Check for honeypot hits
+        check_honeypot_hit(data)
+        
         if len(alert_cache) > 1000:
             expired = [k for k, v in alert_cache.items() if now - v > DEDUPLICATION_WINDOW]
             for k in expired: del alert_cache[k]
@@ -102,20 +123,14 @@ def push_alert(data):
 def update_devices():
     """Reads DHCP leases and syncs connected devices to Firestore."""
     try:
-        if not os.path.exists(LEASES_PATH):
-            return
-            
+        if not os.path.exists(LEASES_PATH): return
         with open(LEASES_PATH, 'r') as f:
             lines = f.readlines()
             
         for line in lines:
             parts = line.strip().split()
             if len(parts) >= 4:
-                # Format: expiry_time mac ip hostname client_id
-                mac = parts[1]
-                ip = parts[2]
-                hostname = parts[3]
-                
+                mac, ip, hostname = parts[1], parts[2], parts[3]
                 doc_id = mac.replace(":", "")
                 db.collection('devices').document(doc_id).set({
                     "id": doc_id,
@@ -125,8 +140,6 @@ def update_devices():
                     "last_seen": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
                     "status": "online"
                 }, merge=True)
-        if lines:
-            print(f"[*] Synced {len(lines)} active DHCP leases to Cloud.")
     except Exception as e:
         print(f"[-] Error updating devices: {e}")
 
@@ -136,7 +149,6 @@ def main():
     print("="*40 + "\n")
     
     try:
-        # Set AP Status to Live using UTC aware objects
         db.collection('system').document('status').set({
             "ap_active": True,
             "ids_active": True,
@@ -146,39 +158,22 @@ def main():
         }, merge=True)
     except Exception as e:
         print(f"[-] CRITICAL ERROR: Could not connect to Firestore. {e}")
-        if "PERMISSION_DENIED" in str(e) and "Cloud Firestore API" in str(e):
-            print("\n[!] ACTION REQUIRED: You must enable the Cloud Firestore API in the Google Cloud Console.")
-            print("[*] Link: https://console.developers.google.com/apis/api/firestore.googleapis.com/overview")
         return
 
     last_device_sync = 0
-    
-    try:
-        for line in tail_f(EVE_PATH):
-            try:
-                data = json.loads(line)
-                
-                # Push alerts instantly (filtered by event_type)
-                if data.get("event_type") == "alert":
-                    push_alert(data)
-                
-                # Sync devices and heartbeat every 30 seconds
-                if time.time() - last_device_sync > 30:
-                    update_devices()
-                    db.collection('system').document('status').update({
-                        "last_heartbeat": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
-                        "ap_active": True
-                    })
-                    last_device_sync = time.time()
-                    
-            except json.JSONDecodeError:
-                continue
-    except KeyboardInterrupt:
-        print("\n[!] Stopping Bridge...")
+    for line in tail_f(EVE_PATH):
         try:
-            db.collection('system').document('status').update({"ap_active": False})
-        except:
-            pass
+            data = json.loads(line)
+            if data.get("event_type") == "alert":
+                push_alert(data)
+            
+            if time.time() - last_device_sync > 30:
+                update_devices()
+                db.collection('system').document('status').update({
+                    "last_heartbeat": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+                })
+                last_device_sync = time.time()
+        except json.JSONDecodeError: continue
 
 if __name__ == "__main__":
     main()

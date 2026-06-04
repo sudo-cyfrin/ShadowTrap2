@@ -14,12 +14,13 @@ import {
   Globe, 
   Target,
   Server,
-  Zap
+  Zap,
+  Play
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useCollection, useFirestore } from '@/firebase';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, addDoc, doc, updateDoc, increment } from 'firebase/firestore';
 
 export default function DeceptionPage() {
   const db = useFirestore();
@@ -37,13 +38,23 @@ export default function DeceptionPage() {
     const type = types[Math.floor(Math.random() * types.length)];
     const ip = `192.168.200.${Math.floor(Math.random() * 20) + 200}`;
     
-    await addDoc(collection(db, 'honeypots'), {
+    addDoc(collection(db, 'honeypots'), {
       name: `${type} Decoy Node`,
       type: type,
       ip: ip,
       status: "Active",
       hits: 0,
       last_hit: null
+    });
+  };
+
+  const simulateHit = (honeypotId: string) => {
+    if (!db) return;
+    const hpRef = doc(db, 'honeypots', honeypotId);
+    updateDoc(hpRef, {
+      hits: increment(1),
+      last_hit: new Date().toISOString(),
+      status: "Compromised"
     });
   };
 
@@ -137,6 +148,14 @@ export default function DeceptionPage() {
                           <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest">Total Hits</p>
                           <p className="text-lg font-headline font-bold text-accent">{hp.hits || 0}</p>
                         </div>
+                        <Button 
+                          variant="outline" 
+                          size="sm" 
+                          onClick={() => simulateHit(hp.id)}
+                          className="h-8 border-white/5 bg-white/5 gap-2 text-[10px] font-bold uppercase"
+                        >
+                          <Play className="w-3 h-3" /> Simulate Hit
+                        </Button>
                         <Badge className={hp.status === 'Active' ? 'bg-emerald-500' : 'bg-destructive'}>
                           {hp.status}
                         </Badge>
