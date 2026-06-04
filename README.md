@@ -9,6 +9,14 @@ This prototype is designed to run on **Free Tiers**:
 - **Gemini AI**: Uses the `google-genai` plugin which provides a free-of-charge tier for developers (subject to rate limits).
 - **Local Scripts**: The Python bridge and Suricata incur no service costs as they run locally.
 
+### How to check Gemini Billing Status
+To verify if you are using the free tier or a paid plan for Gemini:
+1.  **Go to [Google AI Studio](https://aistudio.google.com/)**.
+2.  Click on **"Plan & Billing"** in the sidebar.
+3.  **Free Tier**: If you haven't attached a credit card or explicitly enabled "Pay-as-you-go", you are on the **Free of charge** tier. 
+    *   *Note*: In the free tier, Google may use your inputs and outputs to improve their models.
+4.  **Rate Limits**: You can view your current usage limits (RPM - Requests Per Minute) in the **"Usage"** tab. Gemini 2.5 Flash has a generous free limit for development.
+
 ## 🚀 Execution Sequence (Hardware Integration)
 
 To get your local setup talking to the cloud dashboard, follow these steps in order:
