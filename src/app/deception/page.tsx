@@ -2,6 +2,7 @@
 "use client";
 
 import React, { useMemo } from 'react';
+import Link from 'next/link';
 import { Sidebar } from "@/components/layout/sidebar";
 import { Header } from "@/components/layout/header";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
@@ -15,7 +16,9 @@ import {
   Target,
   Server,
   Zap,
-  Play
+  Play,
+  ArrowRight,
+  BrainCircuit
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -143,19 +146,28 @@ export default function DeceptionPage() {
                           </div>
                         </div>
                       </div>
-                      <div className="flex items-center gap-8">
-                        <div className="text-right">
-                          <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest">Total Hits</p>
+                      <div className="flex items-center gap-4">
+                        <div className="text-right mr-4">
+                          <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest">Hits</p>
                           <p className="text-lg font-headline font-bold text-accent">{hp.hits || 0}</p>
                         </div>
-                        <Button 
-                          variant="outline" 
-                          size="sm" 
-                          onClick={() => simulateHit(hp.id)}
-                          className="h-8 border-white/5 bg-white/5 gap-2 text-[10px] font-bold uppercase"
-                        >
-                          <Play className="w-3 h-3" /> Simulate Hit
-                        </Button>
+                        <div className="flex flex-col gap-2">
+                          <Button 
+                            variant="outline" 
+                            size="sm" 
+                            onClick={() => simulateHit(hp.id)}
+                            className="h-8 border-white/5 bg-white/5 gap-2 text-[10px] font-bold uppercase"
+                          >
+                            <Play className="w-3 h-3" /> Simulate Hit
+                          </Button>
+                          {hp.status === 'Compromised' && (
+                            <Link href="/ai-analysis">
+                              <Button className="h-8 bg-primary/10 hover:bg-primary/20 text-primary border-primary/20 gap-2 text-[10px] font-bold uppercase w-full">
+                                <BrainCircuit className="w-3 h-3" /> Analyze Attack
+                              </Button>
+                            </Link>
+                          )}
+                        </div>
                         <Badge className={hp.status === 'Active' ? 'bg-emerald-500' : 'bg-destructive'}>
                           {hp.status}
                         </Badge>
@@ -183,21 +195,28 @@ export default function DeceptionPage() {
                   <div className="p-4 rounded-xl bg-primary/5 border border-primary/10">
                     <p className="text-xs font-bold text-primary uppercase tracking-widest mb-2">Adversary Tactic</p>
                     <p className="text-sm text-muted-foreground leading-relaxed">
-                      Most attackers are currently targeting the **Telnet** and **SSH** decoys using brute-force dictionaries.
+                      To see live data, ensure your <code className="text-primary font-mono text-[10px]">iptables</code> rules are redirecting traffic from decoy IPs to a local port monitored by Suricata.
                     </p>
                   </div>
                   
                   <div className="space-y-4">
-                    <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">Engagement Map</p>
-                    <div className="h-[200px] w-full bg-black/40 rounded-xl border border-white/5 relative overflow-hidden flex items-center justify-center">
-                       <Activity className="w-20 h-20 text-accent opacity-10 animate-pulse" />
-                       <span className="absolute text-[10px] font-bold text-muted-foreground/40 uppercase tracking-widest">Heatmap Loading...</span>
+                    <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">Engagement Monitor</p>
+                    <div className="h-[200px] w-full bg-black/40 rounded-xl border border-white/5 relative overflow-hidden flex flex-col items-center justify-center p-6 text-center">
+                       <Activity className="w-10 h-10 text-accent opacity-40 mb-2 animate-pulse" />
+                       <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest leading-tight">
+                         Awaiting Redirection Hits...
+                       </span>
+                       <p className="text-[9px] text-muted-foreground mt-2 italic">
+                         The bridge script will detect destination IP matches automatically.
+                       </p>
                     </div>
                   </div>
 
-                  <Button variant="outline" className="w-full h-10 border-white/5 bg-white/5 uppercase tracking-widest font-bold text-[10px] hover:bg-accent hover:text-white">
-                    Download Deception Audit
-                  </Button>
+                  <Link href="/reports">
+                    <Button variant="outline" className="w-full h-10 border-white/5 bg-white/5 uppercase tracking-widest font-bold text-[10px] hover:bg-accent hover:text-white">
+                      Download Deception Audit
+                    </Button>
+                  </Link>
                 </div>
               </CardContent>
             </Card>
@@ -207,3 +226,4 @@ export default function DeceptionPage() {
     </div>
   );
 }
+

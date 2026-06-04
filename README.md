@@ -34,16 +34,25 @@ To make your honeypots work, you must redirect traffic targeting decoy IPs to yo
 ### 1. Deployment
 Use the **Deception** page in the dashboard to "deploy" a decoy. Note the IP assigned (e.g., `192.168.200.201`).
 
-### 2. Traffic Redirection
-On the machine running the AP, use `iptables` to route traffic from the decoy IP to a local port.
+### 2. Traffic Redirection (The "Real" Setup)
+On the machine running the AP, use `iptables` to route traffic from the decoy IP to a local port where a service (or just a logger) is listening.
+
+**Example: Redirecting SSH traffic (Port 22) on a decoy IP to a local port (e.g., 2222)**
 ```bash
-# Example: Redirecting SSH traffic on a decoy IP to a local logging service on port 2222
+# 1. Enable IP Forwarding
+sudo sysctl -w net.ipv4.ip_forward=1
+
+# 2. Redirect traffic from the decoy IP to localhost:2222
 sudo iptables -t nat -A PREROUTING -d 192.168.200.201 -p tcp --dport 22 -j DNAT --to-destination 127.0.0.1:2222
+
+# 3. Ensure the return traffic is handled (Masquerading)
+sudo iptables -t nat -A POSTROUTING -j MASQUERADE
 ```
 
-### 3. Checking for Hits
-- **Dashboard**: The hit counter on the **Deception** page will increment automatically if the Bridge script sees an alert for that destination IP.
-- **Simulation**: Use the **"Simulate Hit"** button on the page to verify UI response without triggering a real attack.
+### 3. Seeing What's Happening
+- **Logs**: Suricata is monitoring the interface. Any connection to the decoy IP triggers a "Signature" alert in `eve.json`.
+- **Bridge**: The `bridge.py` sees the alert for the decoy destination IP and updates the hit counter in Firestore.
+- **AI Analysis**: Go to the **AI Analysis** page in the dashboard. The AI will see the raw packet logs from the honeypot and provide a "Threat Assessment" of the attacker's behavior.
 
 ## 🤖 AI Investigation (Gemini 2.5 Flash)
 The **AI Analysis** page uses Gemini 2.5 Flash to correlate Suricata logs.
@@ -54,6 +63,3 @@ The **AI Analysis** page uses Gemini 2.5 Flash to correlate Suricata logs.
 1. **Python Dependencies**: `pip install firebase-admin`
 2. **Service Account**: `src/scripts/serviceAccountKey.json` is required for the bridge.
 3. **Suricata**: Must be running and generating `eve.json`.
-
-## 📦 Exporting the Project
-Since I am writing these files directly to your workspace, you can now **zip the entire root folder** to download your complete, integrated codebase.
