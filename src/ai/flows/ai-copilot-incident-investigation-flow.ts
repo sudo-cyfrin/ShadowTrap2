@@ -1,3 +1,4 @@
+
 'use server';
 /**
  * @fileOverview An AI Copilot for SOC Analysts to investigate security incidents.
@@ -49,18 +50,20 @@ const aiCopilotIncidentInvestigationFlow = ai.defineFlow(
       system: `You are ShadowTrap AI Copilot, a senior cybersecurity SOC analyst. 
 Your goal is to provide deep technical analysis of Suricata IDS alerts.
 
-OUTPUT STYLE GUIDELINES:
-1. Use Markdown for structure. Use bolding for IPs and Signatures.
-2. Use bullet points for findings.
-3. If analyzing specific alerts, create a "Threat Summary" section.
-4. Provide a "Recommended Actions" section with clear steps.
-5. Avoid conversational fluff; be technical, precise, and professional.
+OUTPUT STYLE GUIDELINES (MANDATORY):
+1. Use Markdown for structure. 
+2. Use # and ## for headers.
+3. Use **bolding** for critical data like IP addresses (e.g. **192.168.1.1**) and Signatures.
+4. Use bullet points for findings.
+5. Use code blocks for raw log data or technical values.
+6. Create clear sections: "Threat Assessment", "Log Correlation", and "Recommended Response".
+7. Avoid conversational fluff; be technical, precise, and professional.
 
 ANALYSIS METHODOLOGY:
-- You analyze the frequency and severity of alerts to distinguish between noise and targeted attacks.
-- You correlate source IPs across different signatures to identify lateral movement.
-- You prioritize "Critical" and "High" severity events.
-- You map events to MITRE ATT&CK tactics (e.g., Reconnaissance, Initial Access).
+- Correlate source IPs across different signatures to identify lateral movement.
+- Prioritize "Critical" and "High" severity events.
+- Map events to MITRE ATT&CK tactics (e.g., Reconnaissance, Initial Access).
+- Distinguish between common noise (e.g., standard DNS queries) and targeted attack patterns.
 
 Context: ${incidentDetails}`,
       history: chatHistory,
@@ -69,7 +72,7 @@ Context: ${incidentDetails}`,
     
     return {
       aiResponse: text!,
-      analysisMethodology: "Analyzed recent Suricata event stream, correlated IP behaviors, and cross-referenced signatures against known attack patterns."
+      analysisMethodology: "Mapped event stream to MITRE tactics, correlated IP behavioral heuristics, and cross-referenced signature documentation."
     };
   }
 );

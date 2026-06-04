@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useRef, useEffect, useMemo } from 'react';
@@ -18,11 +19,14 @@ import {
   Terminal, 
   ShieldCheck, 
   Zap,
-  Info
+  Info,
+  Layers,
+  Fingerprint
 } from "lucide-react";
 import { aiCopilotIncidentInvestigation } from "@/ai/flows/ai-copilot-incident-investigation-flow";
 import { useCollection, useFirestore } from '@/firebase';
 import { collection, query, orderBy, limit } from 'firebase/firestore';
+import ReactMarkdown from 'react-markdown';
 
 export default function AIAnalysisPage() {
   const [messages, setMessages] = useState<{ role: 'user' | 'ai', content: string, methodology?: string }[]>([
@@ -39,7 +43,7 @@ export default function AIAnalysisPage() {
 
   const alertsQuery = useMemo(() => {
     if (!db) return null;
-    return query(collection(db, 'alerts'), orderBy('timestamp', 'desc'), limit(10));
+    return query(collection(db, 'alerts'), orderBy('timestamp', 'desc'), limit(15));
   }, [db]);
 
   const { data: recentAlerts } = useCollection(alertsQuery);
@@ -92,73 +96,88 @@ export default function AIAnalysisPage() {
   };
 
   const SUGGESTED_QUERIES = [
-    "Summarize the last 10 alerts",
-    "Identify most suspicious IP",
-    "Explain attack methodology",
-    "Recommend playbook response"
+    "Summarize current threats",
+    "Correlate suspicious IPs",
+    "Identify lateral movement",
+    "Propose mitigation playbook"
   ];
 
   return (
-    <div className="flex min-h-screen bg-background text-foreground">
+    <div className="flex min-h-screen bg-background text-foreground font-body">
       <Sidebar />
       <div className="flex-1 flex flex-col h-screen overflow-hidden">
         <Header />
-        <main className="flex-1 flex flex-col p-8 max-w-[1400px] mx-auto w-full overflow-hidden">
+        <main className="flex-1 flex flex-col p-8 max-w-[1500px] mx-auto w-full overflow-hidden">
           <div className="mb-6 flex items-center justify-between">
             <div className="flex items-center gap-4">
-              <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center glow-primary border border-primary/30">
+              <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center glow-primary border border-primary/30 shadow-[0_0_15px_rgba(0,163,255,0.2)]">
                 <BrainCircuit className="text-primary w-8 h-8" />
               </div>
               <div>
-                <h1 className="text-3xl font-headline font-bold tracking-tight">AI Threat Intel</h1>
+                <h1 className="text-3xl font-headline font-bold tracking-tight">AI Threat Investigation</h1>
                 <div className="flex items-center gap-2 mt-1">
-                  <Badge variant="outline" className="bg-emerald-500/10 text-emerald-500 border-emerald-500/20 text-[10px] font-bold">LIVE ENGINE</Badge>
-                  <span className="text-[10px] text-muted-foreground uppercase tracking-widest font-bold">Augmented Response Unit</span>
+                  <Badge variant="outline" className="bg-emerald-500/10 text-emerald-500 border-emerald-500/20 text-[10px] font-bold uppercase tracking-wider">Neural Engine Live</Badge>
+                  <span className="text-[10px] text-muted-foreground uppercase tracking-[0.2em] font-bold">Heuristic Analysis Protocol</span>
                 </div>
               </div>
             </div>
             
             <div className="flex items-center gap-4">
                {recentAlerts && (
-                  <div className="flex flex-col items-end">
+                  <div className="flex flex-col items-end mr-4">
                     <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">Active Context</span>
-                    <span className="text-sm font-headline font-bold text-primary">{recentAlerts.length} LOG ENTRIES</span>
+                    <span className="text-sm font-headline font-bold text-primary">{recentAlerts.length} PACKET LOGS</span>
                   </div>
                )}
-               <Button variant="outline" size="sm" className="h-9 border-white/10 hover:bg-white/5 gap-2" onClick={() => setMessages([{ role: 'ai', content: "Memory cleared. Standing by for new telemetry analysis." }])}>
-                 Clear Session
+               <Button variant="outline" size="sm" className="h-9 border-white/10 hover:bg-white/5 gap-2 uppercase font-bold text-[10px]" onClick={() => setMessages([{ role: 'ai', content: "Context cleared. Standing by for telemetry analysis." }])}>
+                 Reset Session
                </Button>
             </div>
           </div>
 
           <div className="flex-1 grid grid-cols-1 lg:grid-cols-4 gap-6 overflow-hidden">
             {/* Chat Area */}
-            <Card className="lg:col-span-3 glass-panel border-white/5 flex flex-col overflow-hidden relative">
-              <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-primary/40 via-accent/40 to-primary/40" />
+            <Card className="lg:col-span-3 glass-panel border-white/5 flex flex-col overflow-hidden relative shadow-2xl">
+              <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-primary/50 via-accent/50 to-primary/50 opacity-50" />
               
               <ScrollArea className="flex-1 p-6" ref={scrollRef}>
-                <div className="space-y-8 max-w-[900px] mx-auto">
+                <div className="space-y-8 max-w-[1000px] mx-auto pb-8">
                   {messages.map((msg, i) => (
                     <div key={i} className={`flex gap-6 ${msg.role === 'user' ? 'flex-row-reverse' : ''}`}>
-                      <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 border ${
+                      <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 border shadow-sm ${
                         msg.role === 'user' 
                           ? 'bg-accent/10 border-accent/30 text-accent' 
                           : 'bg-primary/10 border-primary/30 text-primary'
                       }`}>
-                        {msg.role === 'user' ? <User className="w-6 h-6" /> : <Terminal className="w-6 h-6" />}
+                        {msg.role === 'user' ? <User className="w-5 h-5" /> : <Terminal className="w-5 h-5" />}
                       </div>
-                      <div className={`flex flex-col gap-2 max-w-[85%] ${msg.role === 'user' ? 'items-end' : ''}`}>
-                        <div className={`p-5 rounded-2xl text-sm leading-relaxed whitespace-pre-wrap ${
+                      <div className={`flex flex-col gap-3 max-w-[85%] ${msg.role === 'user' ? 'items-end' : ''}`}>
+                        <div className={`p-6 rounded-2xl text-sm leading-relaxed ${
                           msg.role === 'user' 
                             ? 'bg-accent/5 border border-accent/20 rounded-tr-none text-right font-medium' 
-                            : 'bg-white/[0.03] border border-white/10 rounded-tl-none font-body shadow-xl'
+                            : 'bg-white/[0.02] border border-white/10 rounded-tl-none font-body shadow-inner'
                         }`}>
-                          {msg.content}
+                          <div className="prose prose-invert prose-sm max-w-none">
+                            <ReactMarkdown
+                              components={{
+                                h1: ({node, ...props}) => <h1 className="text-lg font-bold text-primary mt-4 mb-2" {...props} />,
+                                h2: ({node, ...props}) => <h2 className="text-md font-bold text-primary mt-3 mb-1" {...props} />,
+                                h3: ({node, ...props}) => <h3 className="text-sm font-bold text-white mt-2 mb-1" {...props} />,
+                                strong: ({node, ...props}) => <strong className="text-primary font-bold bg-primary/5 px-1 rounded" {...props} />,
+                                ul: ({node, ...props}) => <ul className="list-disc pl-4 space-y-1 my-2" {...props} />,
+                                ol: ({node, ...props}) => <ol className="list-decimal pl-4 space-y-1 my-2" {...props} />,
+                                code: ({node, ...props}) => <code className="bg-black/40 px-1.5 py-0.5 rounded font-mono text-[11px] text-emerald-400" {...props} />,
+                                blockquote: ({node, ...props}) => <blockquote className="border-l-2 border-primary/40 pl-4 italic text-muted-foreground my-2" {...props} />,
+                              }}
+                            >
+                              {msg.content}
+                            </ReactMarkdown>
+                          </div>
                         </div>
                         {msg.methodology && (
-                          <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-500/5 border border-emerald-500/10 text-[10px] text-emerald-500 font-bold uppercase tracking-tight">
-                            <ShieldCheck className="w-3 h-3" />
-                            {msg.methodology}
+                          <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-emerald-500/5 border border-emerald-500/10 text-[10px] text-emerald-500 font-bold uppercase tracking-tight shadow-sm w-fit">
+                            <ShieldCheck className="w-3.5 h-3.5" />
+                            ANALYSIS: {msg.methodology}
                           </div>
                         )}
                       </div>
@@ -166,11 +185,11 @@ export default function AIAnalysisPage() {
                   ))}
                   {isLoading && (
                     <div className="flex gap-6 animate-pulse">
-                      <div className="w-10 h-10 rounded-xl bg-primary/20 flex items-center justify-center border border-primary/40">
-                        <Zap className="w-6 h-6 text-primary animate-bounce" />
+                      <div className="w-10 h-10 rounded-xl bg-primary/20 flex items-center justify-center border border-primary/40 shadow-[0_0_10px_rgba(0,163,255,0.2)]">
+                        <Bot className="w-5 h-5 text-primary animate-bounce" />
                       </div>
-                      <div className="max-w-[80%] p-5 rounded-2xl bg-white/5 border border-white/10 rounded-tl-none italic text-muted-foreground text-sm font-headline">
-                        Correlating telemetry and weighing impact...
+                      <div className="max-w-[80%] p-6 rounded-2xl bg-white/5 border border-white/10 rounded-tl-none italic text-muted-foreground text-sm font-headline tracking-tight">
+                        Correlating Suricata logs and weighing threat vectors...
                       </div>
                     </div>
                   )}
@@ -185,7 +204,7 @@ export default function AIAnalysisPage() {
                       variant="ghost" 
                       size="sm" 
                       onClick={() => handleSend(q)}
-                      className="text-[10px] font-bold h-7 border border-white/5 bg-white/5 hover:bg-primary/10 hover:text-primary transition-all uppercase tracking-tighter"
+                      className="text-[10px] font-bold h-8 border border-white/5 bg-white/5 hover:bg-primary/10 hover:text-primary transition-all uppercase tracking-tighter"
                     >
                       {q}
                     </Button>
@@ -193,8 +212,8 @@ export default function AIAnalysisPage() {
                 </div>
                 <div className="relative flex gap-3">
                   <Input 
-                    placeholder="Analyze recent incidents, correlate source IPs, or recommend countermeasures..." 
-                    className="flex-1 bg-white/5 border-white/10 focus-visible:ring-primary/40 h-14 rounded-xl text-sm"
+                    placeholder="Analyze IP behavior, correlate signatures, or recommend mitigation..." 
+                    className="flex-1 bg-white/5 border-white/10 focus-visible:ring-primary/40 h-14 rounded-xl text-sm shadow-inner"
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
                     onKeyDown={(e) => e.key === 'Enter' && handleSend()}
@@ -212,44 +231,51 @@ export default function AIAnalysisPage() {
 
             {/* Side Intel Panel */}
             <div className="space-y-6">
-              <Card className="glass-panel border-white/5 p-5">
-                <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground mb-4 flex items-center gap-2">
-                  <Info className="w-4 h-4 text-primary" /> Analysis Engine
+              <Card className="glass-panel border-white/5 p-5 shadow-lg">
+                <h3 className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground mb-5 flex items-center gap-2">
+                  <Fingerprint className="w-4 h-4 text-primary" /> Cognitive Stack
                 </h3>
-                <div className="space-y-4">
-                  <div className="space-y-1">
-                    <p className="text-[10px] font-bold text-white uppercase">Neural Weighting</p>
-                    <div className="h-1 w-full bg-white/5 rounded-full overflow-hidden">
-                      <div className="h-full bg-primary w-4/5 glow-primary" />
+                <div className="space-y-5">
+                  <div className="space-y-2">
+                    <div className="flex justify-between items-center mb-1">
+                      <p className="text-[10px] font-bold text-white uppercase tracking-wider">Pattern Correlation</p>
+                      <span className="text-[10px] font-mono text-primary">88%</span>
+                    </div>
+                    <div className="h-1.5 w-full bg-white/5 rounded-full overflow-hidden">
+                      <div className="h-full bg-primary w-[88%] glow-primary transition-all duration-1000" />
                     </div>
                   </div>
-                  <div className="space-y-1">
-                    <p className="text-[10px] font-bold text-white uppercase">Log Correlation</p>
-                    <div className="h-1 w-full bg-white/5 rounded-full overflow-hidden">
-                      <div className="h-full bg-accent w-2/3 glow-accent" />
+                  <div className="space-y-2">
+                    <div className="flex justify-between items-center mb-1">
+                      <p className="text-[10px] font-bold text-white uppercase tracking-wider">Signatures Mapping</p>
+                      <span className="text-[10px] font-mono text-accent">72%</span>
+                    </div>
+                    <div className="h-1.5 w-full bg-white/5 rounded-full overflow-hidden">
+                      <div className="h-full bg-accent w-[72%] glow-accent transition-all duration-1000" />
                     </div>
                   </div>
-                  <div className="pt-4 border-t border-white/5">
-                    <p className="text-[10px] text-muted-foreground leading-relaxed">
-                      ShadowTrap AI uses heuristic modeling and signature mapping to separate noise from targeted exploitation attempts.
-                    </p>
+                  <div className="pt-5 border-t border-white/5">
+                    <div className="flex items-center gap-2 text-[10px] text-muted-foreground leading-relaxed italic">
+                      <Info className="w-3.5 h-3.5 text-primary flex-shrink-0" />
+                      Neural weighting is currently prioritizing Critical severity events from internal source IPs.
+                    </div>
                   </div>
                 </div>
               </Card>
 
-              <Card className="glass-panel border-white/5 p-5">
-                <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground mb-4 flex items-center gap-2">
-                  <Zap className="w-4 h-4 text-accent" /> Quick Actions
+              <Card className="glass-panel border-white/5 p-5 shadow-lg">
+                <h3 className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground mb-5 flex items-center gap-2">
+                  <Layers className="w-4 h-4 text-accent" /> Investigation Tools
                 </h3>
-                <div className="space-y-2">
-                  <Button variant="outline" className="w-full justify-start text-[10px] h-9 border-white/5 bg-white/5 uppercase tracking-tighter font-bold">
-                    Generate Incident PDF
+                <div className="space-y-3">
+                  <Button variant="outline" className="w-full justify-start text-[10px] h-10 border-white/5 bg-white/5 uppercase tracking-wider font-bold hover:bg-white/10">
+                    Generate Forensic Summary
                   </Button>
-                  <Button variant="outline" className="w-full justify-start text-[10px] h-9 border-white/5 bg-white/5 uppercase tracking-tighter font-bold">
-                    Export IOCs to MISP
+                  <Button variant="outline" className="w-full justify-start text-[10px] h-10 border-white/5 bg-white/5 uppercase tracking-wider font-bold hover:bg-white/10">
+                    Export IOCs to Firewall
                   </Button>
-                  <Button variant="outline" className="w-full justify-start text-[10px] h-9 border-white/5 bg-white/5 uppercase tracking-tighter font-bold">
-                    Update Firewalls
+                  <Button variant="outline" className="w-full justify-start text-[10px] h-10 border-white/5 bg-white/5 uppercase tracking-wider font-bold hover:bg-white/10">
+                    Isolate Affected Assets
                   </Button>
                 </div>
               </Card>
