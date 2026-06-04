@@ -4,21 +4,26 @@
 import React from 'react';
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { ShieldAlert, Info, ShieldCheck, Clock } from "lucide-react";
-
-const FEED_DATA = [
-  { id: 1, time: '14:22:01', source: 'Suricata IDS', event: 'Suspicious HTTP Request', severity: 'High', status: 'Blocked' },
-  { id: 2, time: '14:21:45', source: 'Sysmon', event: 'Process Creation: powershell.exe', severity: 'Medium', status: 'Logged' },
-  { id: 3, time: '14:20:12', source: 'Honeypot-SSH', event: 'Failed Auth Attempt', severity: 'Low', status: 'Captured' },
-  { id: 4, time: '14:18:55', source: 'Firewall-01', event: 'Port Scan Detected', severity: 'Medium', status: 'Mitigated' },
-  { id: 5, time: '14:15:30', source: 'CrowdStrike', event: 'Credential Access Attempt', severity: 'Critical', status: 'Quarantined' },
-  { id: 6, time: '14:12:10', source: 'Windows Events', event: 'Logon Failure (4625)', severity: 'Low', status: 'Logged' },
-  { id: 7, time: '14:10:05', source: 'Sysmon', event: 'Registry Modification', severity: 'Medium', status: 'Investigating' },
-];
+import { ShieldAlert, Info, Clock, ArrowRight } from "lucide-react";
+import { useCollection, useFirestore } from '@/firebase';
+import { collection, query, orderBy, limit } from 'firebase/firestore';
 
 export function ThreatFeed() {
+  const db = useFirestore();
+  
+  const alertsQuery = React.useMemo(() => {
+    if (!db) return null;
+    return query(
+      collection(db, 'alerts'),
+      orderBy('timestamp', 'desc'),
+      limit(20)
+    );
+  }, [db]);
+
+  const { data: alerts, loading } = useCollection(alertsQuery);
+
   const getSeverityColor = (severity: string) => {
-    switch (severity.toLowerCase()) {
+    switch (severity?.toLowerCase()) {
       case 'critical': return 'text-destructive border-destructive/50 bg-destructive/10';
       case 'high': return 'text-orange-500 border-orange-500/50 bg-orange-500/10';
       case 'medium': return 'text-yellow-500 border-yellow-500/50 bg-yellow-500/10';
@@ -27,36 +32,47 @@ export function ThreatFeed() {
     }
   };
 
+  if (loading) {
+    return <div className="p-8 text-center text-muted-foreground animate-pulse">Scanning packets...</div>;
+  }
+
   return (
-    <ScrollArea className="h-[300px] pr-4">
+    <ScrollArea className="h-[400px] pr-4">
       <div className="space-y-3">
-        {FEED_DATA.map((item) => (
-          <div key={item.id} className="group flex items-center justify-between p-3 rounded-lg bg-white/5 border border-white/5 hover:border-primary/30 transition-all">
-            <div className="flex items-center gap-3">
-              <div className={`p-2 rounded-full ${item.severity === 'Critical' ? 'bg-destructive/20 text-destructive' : 'bg-primary/10 text-primary'}`}>
-                {item.severity === 'Critical' ? <ShieldAlert className="w-4 h-4" /> : <Info className="w-4 h-4" />}
-              </div>
-              <div className="space-y-0.5">
-                <div className="flex items-center gap-2">
-                  <p className="text-sm font-semibold tracking-tight leading-none">{item.event}</p>
-                  <Badge variant="outline" className={`text-[10px] h-4 py-0 ${getSeverityColor(item.severity)}`}>
-                    {item.severity}
-                  </Badge>
+        {alerts?.map((item) => (
+          <div key={item.id} className="group flex flex-col p-3 rounded-lg bg-white/5 border border-white/5 hover:border-primary/30 transition-all">
+            <div className="flex items-center justify-between mb-2">
+              <div className="flex items-center gap-3">
+                <div className={`p-2 rounded-full ${item.severity === 'Critical' ? 'bg-destructive/20 text-destructive' : 'bg-primary/10 text-primary'}`}>
+                  {item.severity === 'Critical' ? <ShieldAlert className="w-4 h-4" /> : <Info className="w-4 h-4" />}
                 </div>
-                <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
-                  <span className="flex items-center gap-1"><Clock className="w-3 h-3" /> {item.time}</span>
-                  <span>•</span>
-                  <span>{item.source}</span>
+                <div className="space-y-0.5">
+                  <div className="flex items-center gap-2">
+                    <p className="text-sm font-semibold tracking-tight leading-none">{item.signature || item.event_type}</p>
+                    <Badge variant="outline" className={`text-[10px] h-4 py-0 ${getSeverityColor(item.severity)}`}>
+                      {item.severity}
+                    </Badge>
+                  </div>
+                  <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
+                    <span className="flex items-center gap-1"><Clock className="w-3 h-3" /> {new Date(item.timestamp).toLocaleTimeString()}</span>
+                    <span>•</span>
+                    <span className="font-mono">{item.src_ip}</span>
+                    <ArrowRight className="w-2 h-2" />
+                    <span className="font-mono">{item.dest_ip}</span>
+                  </div>
                 </div>
               </div>
-            </div>
-            <div className="text-right">
               <Badge variant="secondary" className="text-[10px] bg-white/5 font-code">
-                {item.status}
+                {item.status || 'Active'}
               </Badge>
             </div>
           </div>
         ))}
+        {alerts?.length === 0 && (
+          <div className="p-12 text-center text-muted-foreground border border-dashed rounded-xl">
+            No threats detected. Network is secure.
+          </div>
+        )}
       </div>
     </ScrollArea>
   );

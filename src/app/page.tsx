@@ -16,7 +16,6 @@ import {
   TrendingUp, 
   Activity, 
   Zap, 
-  MoreVertical,
   ArrowUpRight,
   ShieldCheck,
   AlertCircle,
@@ -31,6 +30,8 @@ import {
   Tooltip, 
   ResponsiveContainer 
 } from 'recharts';
+import { useCollection, useFirestore } from '@/firebase';
+import { collection } from 'firebase/firestore';
 
 const TRAFFIC_DATA = [
   { name: '00:00', incoming: 4000, suspicious: 2400 },
@@ -43,6 +44,16 @@ const TRAFFIC_DATA = [
 ];
 
 export default function DashboardPage() {
+  const db = useFirestore();
+  const { data: alerts } = useCollection(db ? collection(db, 'alerts') : null);
+  
+  // Dynamic risk score based on high severity alerts
+  const riskScore = React.useMemo(() => {
+    if (!alerts) return 42;
+    const highSeverity = alerts.filter(a => a.severity === 'Critical' || a.severity === 'High').length;
+    return Math.min(100, 20 + highSeverity * 5);
+  }, [alerts]);
+
   return (
     <div className="flex min-h-screen bg-background text-foreground">
       <Sidebar />
@@ -59,10 +70,10 @@ export default function DashboardPage() {
                     <TrendingUp className="w-4 h-4" />
                   </div>
                 </div>
-                <RiskScoreGauge score={42} />
+                <RiskScoreGauge score={riskScore} />
                 <div className="mt-4 flex items-center gap-2 text-xs text-emerald-500 font-bold">
                   <ArrowUpRight className="w-3 h-3" />
-                  <span>-12.5% from last week</span>
+                  <span>Real-time Risk Monitoring</span>
                 </div>
               </CardContent>
             </Card>
@@ -119,7 +130,7 @@ export default function DashboardPage() {
             <Card className="lg:col-span-2 glass-panel border-white/5 flex flex-col">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-6">
                 <CardTitle className="text-lg font-headline flex items-center gap-2">
-                  <ShieldAlert className="w-5 h-5 text-primary" /> Live Detection Stream
+                  <ShieldAlert className="w-5 h-5 text-primary" /> Live Detection Stream (Suricata)
                 </CardTitle>
                 <div className="flex gap-2">
                   <Button variant="ghost" size="sm" className="h-8 text-[10px] uppercase font-bold tracking-widest text-muted-foreground hover:text-white">
@@ -160,7 +171,7 @@ export default function DashboardPage() {
                       <div className="w-8 h-8 rounded bg-accent/10 flex items-center justify-center text-accent">
                         <ShieldCheck className="w-4 h-4" />
                       </div>
-                      <span className="text-xs font-bold uppercase tracking-tight">Quarantine HR-VDI-2</span>
+                      <span className="text-xs font-bold uppercase tracking-tight">NFQUEUE Isolation</span>
                     </div>
                     <ArrowUpRight className="w-4 h-4 text-muted-foreground group-hover:text-accent" />
                   </div>
@@ -169,7 +180,7 @@ export default function DashboardPage() {
                       <div className="w-8 h-8 rounded bg-primary/10 flex items-center justify-center text-primary">
                         <AlertCircle className="w-4 h-4" />
                       </div>
-                      <span className="text-xs font-bold uppercase tracking-tight">Block Malicious IP Range</span>
+                      <span className="text-xs font-bold uppercase tracking-tight">Update Suricata Rules</span>
                     </div>
                     <ArrowUpRight className="w-4 h-4 text-muted-foreground group-hover:text-primary" />
                   </div>
