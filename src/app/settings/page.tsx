@@ -5,7 +5,7 @@ import React from 'react';
 import { Sidebar } from "@/components/layout/sidebar";
 import { Header } from "@/components/layout/header";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { Settings, Shield, Bell, Database, Terminal, User } from "lucide-react";
+import { Settings, Shield, Bell, Database, Terminal, User, BrainCircuit } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
