@@ -2,6 +2,7 @@
 "use client";
 
 import React, { useMemo } from 'react';
+import { useRouter } from 'next/navigation';
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -12,7 +13,8 @@ import {
   Network,
   Zap,
   ShieldAlert,
-  Clock
+  Clock,
+  LogOut
 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -20,13 +22,16 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { useCollection, useFirestore } from '@/firebase';
+import { useCollection, useFirestore, useAuth, useUser } from '@/firebase';
 import { collection, query, orderBy, limit } from 'firebase/firestore';
+import { signOut } from 'firebase/auth';
 
 export function Header() {
   const db = useFirestore();
+  const auth = useAuth();
+  const { user } = useUser();
+  const router = useRouter();
 
-  // Fetch recent alerts and filter in-memory to avoid composite index requirements
   const notificationQuery = useMemo(() => {
     if (!db) return null;
     return query(
@@ -38,13 +43,17 @@ export function Header() {
 
   const { data: rawAlerts } = useCollection(notificationQuery);
 
-  // Client-side filter for notifications to bypass index errors
   const notifications = useMemo(() => {
     if (!rawAlerts) return [];
     return rawAlerts
       .filter((a: any) => ['Critical', 'High'].includes(a.severity))
       .slice(0, 5);
   }, [rawAlerts]);
+
+  const handleSignOut = async () => {
+    await signOut(auth);
+    router.push('/login');
+  };
 
   return (
     <header className="h-16 border-b border-white/5 bg-background/50 backdrop-blur-md sticky top-0 z-50 flex items-center justify-between px-8">
@@ -125,13 +134,27 @@ export function Header() {
 
         <div className="flex items-center gap-3 pl-4 border-l border-white/10">
           <div className="flex flex-col items-end mr-1">
-            <span className="text-sm font-bold text-white leading-none">Alex Mercer</span>
-            <span className="text-[10px] text-primary uppercase font-bold tracking-widest">Senior Analyst</span>
+            <span className="text-sm font-bold text-white leading-none">{user?.displayName || 'Operator'}</span>
+            <span className="text-[10px] text-primary uppercase font-bold tracking-widest">Active Node</span>
           </div>
-          <Avatar className="h-10 w-10 border-2 border-primary/20 hover:border-primary transition-colors cursor-pointer ring-2 ring-primary/5 ring-offset-background">
-            <AvatarImage src="https://picsum.photos/seed/analyst/100/100" />
-            <AvatarFallback>AM</AvatarFallback>
-          </Avatar>
+          <Popover>
+            <PopoverTrigger asChild>
+              <Avatar className="h-10 w-10 border-2 border-primary/20 hover:border-primary transition-colors cursor-pointer ring-2 ring-primary/5 ring-offset-background">
+                <AvatarImage src={user?.photoURL || "https://picsum.photos/seed/analyst/100/100"} />
+                <AvatarFallback>{user?.displayName?.substring(0, 2) || 'OP'}</AvatarFallback>
+              </Avatar>
+            </PopoverTrigger>
+            <PopoverContent className="w-48 glass-panel border-white/10 p-2" align="end">
+              <Button 
+                variant="ghost" 
+                className="w-full justify-start text-xs font-bold uppercase tracking-widest text-destructive hover:bg-destructive/10 hover:text-destructive h-10 gap-2"
+                onClick={handleSignOut}
+              >
+                <LogOut className="w-4 h-4" />
+                Sign Out
+              </Button>
+            </PopoverContent>
+          </Popover>
         </div>
       </div>
     </header>
