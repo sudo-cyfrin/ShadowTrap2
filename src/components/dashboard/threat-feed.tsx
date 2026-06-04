@@ -4,7 +4,7 @@
 import React from 'react';
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { ShieldAlert, Info, Clock, ArrowRight } from "lucide-react";
+import { ShieldAlert, Info, Clock, ArrowRight, AlertCircle } from "lucide-react";
 import { useCollection, useFirestore } from '@/firebase';
 import { collection, query, orderBy, limit } from 'firebase/firestore';
 
@@ -20,7 +20,7 @@ export function ThreatFeed() {
     );
   }, [db]);
 
-  const { data: alerts, loading } = useCollection(alertsQuery);
+  const { data: alerts, loading, error } = useCollection(alertsQuery);
 
   const getSeverityColor = (severity: string) => {
     switch (severity?.toLowerCase()) {
@@ -34,14 +34,37 @@ export function ThreatFeed() {
 
   const formatTime = (ts: string) => {
     try {
+      if (!ts) return 'N/A';
+      // Handle the ISO format with offset shown in user screenshot
       return new Date(ts).toLocaleTimeString();
     } catch {
       return 'N/A';
     }
   };
 
+  if (error) {
+    return (
+      <div className="p-6 flex flex-col items-center justify-center text-center space-y-4 glass-panel border-destructive/20">
+        <AlertCircle className="w-10 h-10 text-destructive animate-pulse" />
+        <div>
+          <h3 className="text-sm font-bold text-destructive uppercase tracking-widest">Connection Error</h3>
+          <p className="text-xs text-muted-foreground mt-1 max-w-[250px] mx-auto">
+            {error.message.includes('permission') 
+              ? "Missing permissions. Please check your Firestore Security Rules."
+              : `System Error: ${error.message}`}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   if (loading) {
-    return <div className="p-8 text-center text-muted-foreground animate-pulse">Scanning packets...</div>;
+    return (
+      <div className="p-12 flex flex-col items-center justify-center space-y-4">
+        <div className="w-8 h-8 border-2 border-primary/20 border-t-primary rounded-full animate-spin" />
+        <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-[0.3em] animate-pulse">Syncing Cloud Node</p>
+      </div>
+    );
   }
 
   return (
@@ -62,7 +85,7 @@ export function ThreatFeed() {
                     </Badge>
                   </div>
                   <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
-                    <span className="flex items-center gap-1"><Clock className="w-3 h-3" /> {formatTime(item.timestamp)}</span>
+                    <span className="flex items-center gap-1 font-mono"><Clock className="w-3 h-3" /> {formatTime(item.timestamp)}</span>
                     <span>•</span>
                     <span className="font-mono">{item.src_ip}</span>
                     <ArrowRight className="w-2 h-2" />
@@ -77,8 +100,10 @@ export function ThreatFeed() {
           </div>
         ))}
         {(!alerts || alerts.length === 0) && (
-          <div className="p-12 text-center text-muted-foreground border border-dashed rounded-xl">
-            No threats detected. Network is secure.
+          <div className="p-12 text-center text-muted-foreground border border-dashed border-white/10 rounded-xl">
+            <ShieldAlert className="w-8 h-8 text-muted-foreground/20 mx-auto mb-3" />
+            <p className="text-xs font-bold uppercase tracking-widest">No threats detected</p>
+            <p className="text-[10px] mt-1 opacity-50">Monitoring network packets...</p>
           </div>
         )}
       </div>
