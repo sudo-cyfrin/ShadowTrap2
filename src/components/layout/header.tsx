@@ -21,23 +21,30 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { useCollection, useFirestore } from '@/firebase';
-import { collection, query, orderBy, limit, where } from 'firebase/firestore';
+import { collection, query, orderBy, limit } from 'firebase/firestore';
 
 export function Header() {
   const db = useFirestore();
 
-  // Fetch recent critical alerts for notifications
+  // Fetch recent alerts and filter in-memory to avoid composite index requirements
   const notificationQuery = useMemo(() => {
     if (!db) return null;
     return query(
       collection(db, 'alerts'),
-      where('severity', 'in', ['Critical', 'High']),
       orderBy('timestamp', 'desc'),
-      limit(5)
+      limit(20)
     );
   }, [db]);
 
-  const { data: notifications } = useCollection(notificationQuery);
+  const { data: rawAlerts } = useCollection(notificationQuery);
+
+  // Client-side filter for notifications to bypass index errors
+  const notifications = useMemo(() => {
+    if (!rawAlerts) return [];
+    return rawAlerts
+      .filter((a: any) => ['Critical', 'High'].includes(a.severity))
+      .slice(0, 5);
+  }, [rawAlerts]);
 
   return (
     <header className="h-16 border-b border-white/5 bg-background/50 backdrop-blur-md sticky top-0 z-50 flex items-center justify-between px-8">
@@ -100,7 +107,7 @@ export function Header() {
                         <p className="text-[11px] font-bold leading-tight">{n.signature}</p>
                         <div className="flex items-center gap-2 text-[9px] text-muted-foreground">
                           <Clock className="w-3 h-3" />
-                          <span>{new Date(n.timestamp).toLocaleTimeString()}</span>
+                          <span>{n.timestamp ? new Date(n.timestamp).toLocaleTimeString() : 'N/A'}</span>
                           <span className="px-1 bg-destructive/20 text-destructive rounded uppercase font-bold">{n.severity}</span>
                         </div>
                       </div>

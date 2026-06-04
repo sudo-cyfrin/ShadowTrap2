@@ -28,14 +28,15 @@ export function ThreatFeed({ searchTerm = '' }: ThreatFeedProps) {
 
   const filteredAlerts = useMemo(() => {
     if (!alerts) return [];
-    if (!searchTerm) return alerts;
+    if (!searchTerm || searchTerm.trim() === '') return alerts;
     
-    const term = searchTerm.toLowerCase();
+    const term = searchTerm.toLowerCase().trim();
     return alerts.filter((alert: any) => 
       alert.signature?.toLowerCase().includes(term) ||
       alert.src_ip?.toLowerCase().includes(term) ||
       alert.dest_ip?.toLowerCase().includes(term) ||
-      alert.event_type?.toLowerCase().includes(term)
+      alert.event_type?.toLowerCase().includes(term) ||
+      alert.severity?.toLowerCase().includes(term)
     );
   }, [alerts, searchTerm]);
 
@@ -84,7 +85,7 @@ export function ThreatFeed({ searchTerm = '' }: ThreatFeedProps) {
   }
 
   return (
-    <ScrollArea className="h-[400px] pr-4">
+    <ScrollArea className="h-[500px] pr-4">
       <div className="space-y-3">
         {filteredAlerts.map((item: any) => (
           <div key={item.id} className="group flex flex-col p-3 rounded-lg bg-white/5 border border-white/5 hover:border-primary/30 transition-all">
