@@ -36,10 +36,10 @@ import { collection, query, orderBy, limit } from 'firebase/firestore';
 export default function DashboardPage() {
   const db = useFirestore();
   
-  // Fetch alerts for metrics
+  // Fetch fewer alerts for metrics to save on quota
   const chartQuery = React.useMemo(() => {
     if (!db) return null;
-    return query(collection(db, 'alerts'), orderBy('timestamp', 'desc'), limit(100));
+    return query(collection(db, 'alerts'), orderBy('timestamp', 'desc'), limit(50));
   }, [db]);
 
   const { data: alerts } = useCollection(chartQuery);

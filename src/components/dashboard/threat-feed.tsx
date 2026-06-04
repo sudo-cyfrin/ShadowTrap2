@@ -4,7 +4,7 @@
 import React, { useMemo } from 'react';
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { ShieldAlert, Info, Clock, ArrowRight, AlertCircle } from "lucide-react";
+import { ShieldAlert, Info, Clock, ArrowRight, AlertCircle, Ban } from "lucide-react";
 import { useCollection, useFirestore } from '@/firebase';
 import { collection, query, orderBy, limit } from 'firebase/firestore';
 
@@ -20,7 +20,7 @@ export function ThreatFeed({ searchTerm = '' }: ThreatFeedProps) {
     return query(
       collection(db, 'alerts'),
       orderBy('timestamp', 'desc'),
-      limit(50)
+      limit(40) // Reduced limit to save on quota
     );
   }, [db]);
 
@@ -60,14 +60,18 @@ export function ThreatFeed({ searchTerm = '' }: ThreatFeedProps) {
   };
 
   if (error) {
+    const isQuotaError = error.code === 'resource-exhausted' || error.message.includes('Quota exceeded') || error.message.includes('429');
+    
     return (
-      <div className="p-6 flex flex-col items-center justify-center text-center space-y-4 border border-destructive/20 rounded-xl bg-destructive/5">
-        <AlertCircle className="w-10 h-10 text-destructive animate-pulse" />
+      <div className="p-8 flex flex-col items-center justify-center text-center space-y-4 border border-destructive/20 rounded-xl bg-destructive/5">
+        {isQuotaError ? <Ban className="w-12 h-12 text-destructive animate-pulse" /> : <AlertCircle className="w-10 h-10 text-destructive animate-pulse" />}
         <div>
-          <h3 className="text-sm font-bold text-destructive uppercase tracking-widest">Connection Error</h3>
-          <p className="text-[10px] text-muted-foreground mt-1 max-w-[250px] mx-auto">
-            {error.message.includes('permission') 
-              ? "Access denied. Ensure your Firestore Security Rules allow public read access for testing."
+          <h3 className="text-sm font-bold text-destructive uppercase tracking-widest">
+            {isQuotaError ? "Quota Exceeded (429)" : "Connection Error"}
+          </h3>
+          <p className="text-[10px] text-muted-foreground mt-2 max-w-[300px] mx-auto leading-relaxed italic">
+            {isQuotaError 
+              ? "The system has reached its daily data limit or request rate limit. Please wait a few minutes or check your Firebase usage limits in the Google Cloud Console."
               : `System Error: ${error.message}`}
           </p>
         </div>
@@ -96,7 +100,7 @@ export function ThreatFeed({ searchTerm = '' }: ThreatFeedProps) {
                 </div>
                 <div className="space-y-0.5">
                   <div className="flex items-center gap-2">
-                    <p className="text-sm font-semibold tracking-tight leading-none">{item.signature || item.event_type}</p>
+                    <p className="text-sm font-semibold tracking-tight leading-none truncate max-w-[200px]">{item.signature || item.event_type}</p>
                     <Badge variant="outline" className={`text-[10px] h-4 py-0 ${getSeverityColor(item.severity)}`}>
                       {item.severity}
                     </Badge>
