@@ -72,25 +72,28 @@ export default function DashboardPage() {
   // Transform Firestore alerts into chart data
   const chartData = React.useMemo(() => {
     const buckets: Record<string, { name: string, incoming: number, suspicious: number }> = {};
-    
     const now = new Date();
-    for (let i = 5; i >= 0; i--) {
-      const d = new Date(now.getTime() - i * 4 * 60 * 60 * 1000);
-      const timeStr = d.getHours().toString().padStart(2, '0') + ':00';
+    
+    // Create hourly buckets for the last 12 hours in chronological order
+    for (let i = 11; i >= 0; i--) {
+      const d = new Date(now.getTime() - i * 60 * 60 * 1000);
+      const hour = d.getHours();
+      const timeStr = hour.toString().padStart(2, '0') + ':00';
       buckets[timeStr] = { name: timeStr, incoming: 0, suspicious: 0 };
     }
 
     if (alerts) {
       alerts.forEach(alert => {
         const alertTime = new Date(alert.timestamp);
-        const hour = alertTime.getHours();
-        const bucketHour = Math.floor(hour / 4) * 4;
-        const bucketKey = bucketHour.toString().padStart(2, '0') + ':00';
+        if (isNaN(alertTime.getTime())) return;
         
-        if (buckets[bucketKey]) {
-          buckets[bucketKey].incoming += 1;
+        // Map alert to the nearest hourly bucket key
+        const hourStr = alertTime.getHours().toString().padStart(2, '0') + ':00';
+        
+        if (buckets[hourStr]) {
+          buckets[hourStr].incoming += 1;
           if (alert.severity === 'Critical' || alert.severity === 'High') {
-            buckets[bucketKey].suspicious += 1;
+            buckets[hourStr].suspicious += 1;
           }
         }
       });
@@ -148,8 +151,17 @@ export default function DashboardPage() {
                       </linearGradient>
                     </defs>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(255,255,255,0.05)" />
-                    <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{fill: 'rgba(255,255,255,0.4)', fontSize: 10}} />
-                    <YAxis axisLine={false} tickLine={false} tick={{fill: 'rgba(255,255,255,0.4)', fontSize: 10}} />
+                    <XAxis 
+                      dataKey="name" 
+                      axisLine={false} 
+                      tickLine={false} 
+                      tick={{fill: 'rgba(255,255,255,0.4)', fontSize: 10}} 
+                    />
+                    <YAxis 
+                      axisLine={false} 
+                      tickLine={false} 
+                      tick={{fill: 'rgba(255,255,255,0.4)', fontSize: 10}} 
+                    />
                     <Tooltip 
                       contentStyle={{backgroundColor: 'hsl(var(--card))', borderColor: 'rgba(255,255,255,0.1)', borderRadius: '12px', fontSize: '12px'}}
                       itemStyle={{color: '#fff'}}
