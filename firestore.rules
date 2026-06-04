@@ -1,0 +1,28 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Allow public read access to alerts for the dashboard
+    match /alerts/{alertId} {
+      allow read: if true;
+      allow write: if false; // Writes should only come from the admin/bridge script
+    }
+
+    // Allow public read access to connected devices
+    match /devices/{deviceId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // Allow public read access to system status
+    match /system/status {
+      allow read: if true;
+      allow write: if false;
+    }
+    
+    // Default deny for everything else
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
